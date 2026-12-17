@@ -1,0 +1,102 @@
+/* =========================================================
+   MORI STUDIO — error pages (400, 403, 404, 500, 503)
+   ========================================================= */
+
+.error {
+  max-width: var(--max);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: calc(var(--header-h) + clamp(24px, 4vw, 54px)) var(--gutter) clamp(40px, 6vw, 80px);
+  display: flex;
+  flex-direction: column;
+}
+
+.error__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.error__code {
+  font-size: clamp(120px, 30vw, 460px);
+  line-height: 0.78;
+  letter-spacing: -0.075em;
+  font-weight: 700;
+  margin-left: -0.04em;
+  margin-top: clamp(16px, 4vw, 54px);
+  margin-bottom: clamp(20px, 3vw, 44px);
+  text-transform: uppercase;
+}
+
+.error__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  gap: clamp(20px, 3.4vw, 56px);
+  align-items: end;
+  padding-top: clamp(16px, 2.2vw, 26px);
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+}
+
+.error__title {
+  font-size: clamp(26px, 3.2vw, 52px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  max-width: 16ch;
+}
+
+.error__text {
+  max-width: 46ch;
+  font-size: clamp(14px, 1.05vw, 16px);
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+.error__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.error__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.3s var(--ease);
+}
+
+.error__link:hover {
+  border-color: var(--ink);
+}
+
+.error__link span {
+  transition: transform 0.35s var(--ease);
+}
+
+.error__link:hover span {
+  transform: translateX(3px);
+}
+
+@media (max-width: 860px) {
+  .error__row {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .error__links {
+    gap: 12px;
+  }
+}

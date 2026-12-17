@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Featured post — MORI STUDIO</title>
+  <meta name="description" content="Build the featured post that sits above the hero on the Mori Studio home page.">
+  <meta name="theme-color" content="#ece8e4">
+  <meta name="color-scheme" content="only light">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/booking.css">
+  <link rel="stylesheet" href="assets/css/featured.css?v=1">
+  <link rel="stylesheet" href="assets/css/featured-admin.css?v=1">
+</head>
+<body class="admin-body" id="top">
+
+  <a class="skip-link" href="#fpBody">skip to the canvas</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="site-header__inner">
+      <a class="brand" href="index.html" aria-label="Mori Studio home">
+        <img src="assets/brand/logo-mark.png" alt="" width="24" height="19">
+        <span>Mori Studio</span>
+      </a>
+      <div class="admin__nav">
+        <span class="label label--muted">featured post</span>
+        <a class="text-link fp-desk-link" href="studio-admin.html">booking desk</a>
+        <a class="header-cta" href="index.html" target="_blank" rel="noopener">view the site <span>&rarr;</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fp-admin" id="fpAdmin">
+
+    <div class="fp-lock" id="fpLock">
+      <p class="label">This board is locked</p>
+      <p class="fp-lock__copy">Type your desk key to build the featured post.</p>
+      <form class="fp-lock__form" id="fpKeyForm">
+        <input id="fpKeyInput" type="password" autocomplete="current-password" placeholder="desk key" aria-label="Desk key">
+        <button type="submit" class="fp-btn fp-btn--main">open</button>
+      </form>
+      <p class="fp-lock__msg" id="fpLockMsg"></p>
+    </div>
+
+    <div class="fp-admin__body" id="fpBody" hidden>
+
+      <div class="fp-topbar">
+        <div class="fp-topbar__left">
+          <p class="label label--muted">Featured post canvas</p>
+          <div class="fp-modes" role="group" aria-label="Canvas view">
+            <button class="fp-chip is-active" type="button" data-fp-mode="desktop" aria-pressed="true">Desktop</button>
+            <button class="fp-chip" type="button" data-fp-mode="mobile" aria-pressed="false">Mobile</button>
+          </div>
+        </div>
+
+        <div class="fp-schedule">
+          <label class="fp-field">
+            <span class="label label--muted">starts (optional)</span>
+            <input type="datetime-local" id="fpStart">
+          </label>
+          <label class="fp-field">
+            <span class="label label--muted">ends (vanishes after)</span>
+            <input type="datetime-local" id="fpEnd">
+          </label>
+          <span class="fp-state" id="fpState" data-tone="off">not on site yet</span>
+        </div>
+
+        <div class="fp-topbar__actions">
+          <span class="fp-dirty" id="fpDirty" hidden>unsaved changes</span>
+          <button class="fp-btn" id="fpRemove" type="button" disabled>remove post</button>
+          <button class="fp-btn fp-btn--main" id="fpSave" type="button">save &amp; publish</button>
+        </div>
+      </div>
+
+      <p class="fp-message" id="fpMessage" role="status" aria-live="polite"></p>
+
+      <div class="fp-workspace">
+
+        <div class="fp-tools" role="toolbar" aria-label="Board tools">
+          <button class="fp-tool" id="fpAddText" type="button"><span class="fp-tool__icon" aria-hidden="true">T</span><span>Text</span></button>
+          <button class="fp-tool" id="fpAddImage" type="button"><span class="fp-tool__icon" aria-hidden="true">&#9635;</span><span>Photo</span></button>
+          <button class="fp-tool" id="fpAddVideo" type="button"><span class="fp-tool__icon" aria-hidden="true">&#9658;</span><span>Video</span></button>
+          <label class="fp-tool fp-tool--color">
+            <input type="color" id="fpBg" value="#0a0a0a" aria-label="Board background colour">
+            <span>Background</span>
+          </label>
+          <span class="fp-tools__sep" aria-hidden="true"></span>
+          <button class="fp-tool" id="fpBack" type="button" disabled><span>Move back</span></button>
+          <button class="fp-tool" id="fpFront" type="button" disabled><span>Move front</span></button>
+          <button class="fp-tool fp-tool--danger" id="fpDelete" type="button" disabled><span>Delete</span></button>
+        </div>
+
+        <div class="fp-stage-area" id="fpStageArea">
+          <div class="fp-frame" id="fpFrame"></div>
+          <p class="fp-hint">Drag to move. Pull the blue corner to resize. Double-click text to type on the board.</p>
+        </div>
+
+        <aside class="fp-panel" id="fpPanel" aria-label="Element settings">
+          <p class="label label--muted">Edit</p>
+          <p class="fp-panel__empty" id="fpPanelEmpty">Select something on the board to edit it. Nothing selected yet.</p>
+
+          <div class="fp-panel__body" id="fpPanelBody" hidden>
+
+            <div class="fp-panel__group" id="fpTextFields">
+              <div class="fp-field--block">
+                <label class="fp-panel__title" for="fpText">Text</label>
+                <textarea id="fpText" rows="3" spellcheck="false"></textarea>
+              </div>
+
+              <div class="fp-field--block">
+                <label class="fp-panel__title" for="fpFont">Font</label>
+                <select id="fpFont">
+                  <option value="inter">Inter (clean sans)</option>
+                  <option value="serif">Instrument Serif (editorial)</option>
+                  <option value="mono">Space Mono (typewriter)</option>
+                  <option value="hand">Caveat (handwritten)</option>
+                </select>
+              </div>
+
+              <div class="fp-row fp-row--split">
+                <label class="fp-field--block">
+                  <span class="fp-panel__title">Size (px)</span>
+                  <input type="number" id="fpSize" min="6" max="420" step="1">
+                </label>
+                <div class="fp-field--block">
+                  <span class="fp-panel__title">Style</span>
+                  <div class="fp-row">
+                    <button class="fp-style-btn fp-style-btn--b" id="fpBold" type="button" aria-label="Bold" aria-pressed="false">B</button>
+                    <button class="fp-style-btn fp-style-btn--i" id="fpItalic" type="button" aria-label="Italic" aria-pressed="false">I</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fp-field--block">
+                <span class="fp-panel__title">Align</span>
+                <div class="fp-row" role="group" aria-label="Text alignment">
+                  <button class="fp-style-btn is-active" type="button" data-fp-align="left" aria-label="Align left" aria-pressed="true">&larr;</button>
+                  <button class="fp-style-btn" type="button" data-fp-align="center" aria-label="Align centre" aria-pressed="false">&harr;</button>
+                  <button class="fp-style-btn" type="button" data-fp-align="right" aria-label="Align right" aria-pressed="false">&rarr;</button>
+                </div>
+              </div>
+
+              <label class="fp-color">
+                <input type="color" id="fpColor" value="#ece8e4" aria-label="Text colour">
+                <span>text colour</span>
+              </label>
+            </div>
+
+            <div class="fp-panel__group" id="fpMediaFields" hidden>
+              <div class="fp-field--block">
+                <span class="fp-panel__title">Media</span>
+                <button class="fp-btn" id="fpReplace" type="button">replace photo</button>
+                <p class="fp-note" id="fpMediaNote"></p>
+              </div>
+            </div>
+
+            <p class="fp-note">The mobile view has its own positions. Drag and resize there to fix the layout on phones. Fonts, weight, colour and the words stay the same on both views.</p>
+
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <input type="file" id="fpFile" accept="image/*" hidden>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/featured.js?v=2"></script>
+  <script src="assets/js/featured-editor.js?v=2"></script>
+  <script src="assets/js/analytics.js?v=1"></script>
+</body>
+</html>

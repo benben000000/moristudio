@@ -1,0 +1,227 @@
+/* =========================================================
+   MORI STUDIO — editing the site
+   Only shown when the page is opened with ?edit=1.
+   ========================================================= */
+
+.edit-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 9000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px clamp(14px, 3vw, 34px);
+  background: #0a0a0a;
+  color: #ece8e4;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
+
+.edit-bar__text {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.edit-bar__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ece8e4;
+  align-self: center;
+  animation: editPulse 2s ease-in-out infinite;
+}
+
+.edit-bar__label {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.edit-bar__hint {
+  color: rgba(236, 232, 228, 0.62);
+}
+
+.edit-bar__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.edit-bar__status {
+  flex: 1 0 100%;
+  min-height: 1.2em;
+  color: rgba(236, 232, 228, 0.72);
+}
+
+.edit-bar__status[data-tone="ok"] {
+  color: #ece8e4;
+}
+
+.edit-bar__status[data-tone="error"] {
+  color: #ff9c7a;
+}
+
+.edit-btn {
+  appearance: none;
+  text-decoration: none;
+  border: 1px solid rgba(236, 232, 228, 0.5);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  padding: 7px 13px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.edit-btn:hover {
+  background: #ece8e4;
+  color: #0a0a0a;
+}
+
+.edit-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.edit-btn--main {
+  border-color: #ece8e4;
+}
+
+.edit-btn--quiet {
+  border-color: transparent;
+  color: rgba(236, 232, 228, 0.7);
+}
+
+.edit-lock {
+  position: fixed;
+  z-index: 9100;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100vw - 32px));
+  padding: 26px;
+  background: #ece8e4;
+  color: #0a0a0a;
+  border: 1px solid #0a0a0a;
+}
+
+.edit-lock__copy {
+  margin: 10px 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.edit-lock__form {
+  display: flex;
+  gap: 8px;
+}
+
+.edit-lock__form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid #0a0a0a;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.edit-lock__form input:focus {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 3px;
+}
+
+.edit-lock .edit-btn {
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+
+.edit-lock .edit-btn:hover {
+  background: #0a0a0a;
+  color: #ece8e4;
+}
+
+.edit-lock__msg {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #8a3b1f;
+  min-height: 1em;
+}
+
+body.edit-is-open {
+  padding-bottom: 110px;
+}
+
+body.edit-is-open [data-edit] {
+  cursor: text;
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  transition: outline-color 150ms ease, background 150ms ease;
+  border-radius: 1px;
+}
+
+body.edit-is-open [data-edit]:hover {
+  outline-color: rgba(10, 10, 10, 0.35);
+  background: rgba(10, 10, 10, 0.03);
+}
+
+body.edit-is-open [data-edit]:focus {
+  outline: 1px solid #0a0a0a;
+  background: rgba(10, 10, 10, 0.04);
+}
+
+body.edit-is-open .is-dark [data-edit]:hover,
+body.edit-is-open .is-dark [data-edit]:focus {
+  outline-color: rgba(236, 232, 228, 0.55);
+  background: rgba(236, 232, 228, 0.06);
+}
+
+body.edit-is-open .edit-photo {
+  cursor: pointer;
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+  transition: outline-color 150ms ease, opacity 150ms ease;
+}
+
+body.edit-is-open .print__frame:hover .edit-photo,
+body.edit-is-open .edit-photo:hover {
+  outline-color: #0a0a0a;
+  opacity: 0.88;
+}
+
+body.edit-is-busy {
+  cursor: progress;
+}
+
+body.edit-is-busy .edit-photo {
+  opacity: 0.5;
+}
+
+@keyframes editPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@media (max-width: 700px) {
+  .edit-bar__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .edit-bar__actions .edit-btn {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-bar__dot {
+    animation: none;
+  }
+}

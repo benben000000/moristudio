@@ -1,0 +1,121 @@
+/* =========================================================
+   MORI STUDIO — featured post
+   Board styles shared by the home page and the canvas editor.
+   The design lives in fixed logical pixels and is scaled to fit.
+   ========================================================= */
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/InstrumentSerif-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/InstrumentSerif-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/Caveat.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/SpaceMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/SpaceMono-Bold.woff2") format("woff2");
+}
+
+/* ---------- home page section ---------- */
+
+.featured-mount:empty {
+  display: none;
+}
+
+.featured {
+  position: relative;
+  z-index: 1;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: calc(var(--header-h) + clamp(14px, 2.2vw, 28px)) var(--gutter) clamp(8px, 1.4vw, 18px);
+}
+
+/* ---------- board ---------- */
+
+.fp-board {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.fp-board.is-desktop {
+  aspect-ratio: 2 / 1;
+}
+
+.fp-board.is-mobile {
+  aspect-ratio: 390 / 488;
+}
+
+.fp-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.fp-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  line-height: 1.1;
+}
+
+.fp-el {
+  position: absolute;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.fp-el--text {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  letter-spacing: -0.01em;
+}
+
+.fp-el--image,
+.fp-el--video {
+  overflow: hidden;
+}
+
+.fp-el--image img,
+.fp-el--video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.featured video {
+  cursor: pointer;
+}

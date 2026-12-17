@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visitor analytics — MORI STUDIO</title>
+  <meta name="description" content="Mori Studio visitor analytics.">
+  <meta name="theme-color" content="#ece8e4">
+  <meta name="color-scheme" content="only light">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/booking.css">
+  <link rel="stylesheet" href="assets/css/analytics.css">
+</head>
+<body class="admin-body" id="top">
+
+  <a class="skip-link" href="#analyticsApp">skip to analytics</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="site-header__inner">
+      <a class="brand" href="index.html" aria-label="Mori Studio home">
+        <img src="assets/brand/logo-mark.png" alt="" width="24" height="19">
+        <span>Mori Studio</span>
+      </a>
+      <div class="admin__nav">
+        <span class="label label--muted">analytics</span>
+        <a class="header-cta" href="index.html">view the site <span>&rarr;</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin" id="analyticsApp">
+
+    <div class="admin__head">
+      <div>
+        <p class="label label--muted">Mori Studio / internal</p>
+        <h1 class="admin__title">How visitors move.</h1>
+      </div>
+      <div class="admin__head-note">
+        <p class="admin__source" id="anSource">Reading the events tab…</p>
+        <div class="admin__head-links">
+          <a class="text-link" href="studio-admin.html">booking desk <span class="arrow">&rarr;</span></a>
+          <a class="text-link" href="featured.html">featured post <span class="arrow">&rarr;</span></a>
+          <button class="text-link" type="button" id="anRefresh">refresh <span class="arrow">&circlearrowleft;</span></button>
+          <button class="text-link" type="button" id="anLock" hidden>lock</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="admin-key" id="anKeyForm" hidden>
+      <label class="label" for="anKeyInput">desk key</label>
+      <input id="anKeyInput" type="password" name="key" autocomplete="current-password" placeholder="type the desk key" required>
+      <button class="text-link" type="submit">open <span class="arrow">&rarr;</span></button>
+    </form>
+
+    <div class="admin-filters an-range" role="group" aria-label="Choose a date range">
+      <button class="admin-filter" type="button" data-days="7" aria-pressed="false">last 7 days</button>
+      <button class="admin-filter is-active" type="button" data-days="30" aria-pressed="true">last 30 days</button>
+      <button class="admin-filter" type="button" data-days="90" aria-pressed="false">last 90 days</button>
+    </div>
+
+    <div class="admin-stats analytics-stats" id="anStats"></div>
+
+    <section class="an-card" aria-labelledby="anChartTitle">
+      <div class="an-card__head">
+        <h2 class="an-card__title" id="anChartTitle">Visitors and bookings by day</h2>
+        <p class="label label--muted" id="anChartNote"></p>
+      </div>
+      <div class="an-chart" id="anChart"></div>
+      <p class="an-legend"><span class="an-legend__bar"></span> visitors <span class="an-legend__line"></span> bookings</p>
+    </section>
+
+    <div class="an-grid">
+      <section class="an-card" aria-labelledby="anFunnelTitle">
+        <div class="an-card__head">
+          <h2 class="an-card__title" id="anFunnelTitle">Where visitors stop</h2>
+          <p class="label label--muted">unique visitors</p>
+        </div>
+        <div id="anFunnel"></div>
+      </section>
+
+      <section class="an-card" aria-labelledby="anInsightTitle">
+        <div class="an-card__head">
+          <h2 class="an-card__title" id="anInsightTitle">What to do next</h2>
+          <p class="label label--muted">auto notes</p>
+        </div>
+        <ul class="an-insights" id="anInsights"></ul>
+      </section>
+    </div>
+
+    <div class="an-grid">
+      <section class="an-card" aria-labelledby="anSourceTitle">
+        <div class="an-card__head">
+          <h2 class="an-card__title" id="anSourceTitle">Where visitors come from</h2>
+          <p class="label label--muted">source of the visit</p>
+        </div>
+        <div id="anSources"></div>
+      </section>
+
+      <section class="an-card" aria-labelledby="anPagesTitle">
+        <div class="an-card__head">
+          <h2 class="an-card__title" id="anPagesTitle">Pages</h2>
+          <p class="label label--muted">views</p>
+        </div>
+        <div id="anPages"></div>
+      </section>
+    </div>
+
+    <div class="an-grid">
+      <section class="an-card" aria-labelledby="anDeviceTitle">
+        <div class="an-card__head">
+          <h2 class="an-card__title" id="anDeviceTitle">Devices</h2>
+          <p class="label label--muted">page views</p>
+        </div>
+        <div id="anDevices"></div>
+      </section>
+
+      <section class="an-card" aria-labelledby="anHoursTitle">
+        <div class="an-card__head">
+          <h2 class="an-card__title" id="anHoursTitle">Time of day</h2>
+          <p class="label label--muted">visitor local hour</p>
+        </div>
+        <div id="anHours"></div>
+      </section>
+    </div>
+
+    <section class="an-card" aria-labelledby="anCampaignTitle">
+      <div class="an-card__head">
+        <h2 class="an-card__title" id="anCampaignTitle">Posts (utm_campaign)</h2>
+        <p class="label label--muted">which post brought visitors</p>
+      </div>
+      <div id="anCampaigns"></div>
+    </section>
+
+    <section class="an-card" aria-labelledby="anAbandonTitle">
+      <div class="an-card__head">
+        <h2 class="an-card__title" id="anAbandonTitle">Recent unfinished bookings</h2>
+        <p class="label label--muted" id="anAbandonNote"></p>
+      </div>
+      <div id="anAbandons"></div>
+    </section>
+
+    <p class="admin-status" id="anStatus" role="status" aria-live="polite"></p>
+  </main>
+
+  <footer class="site-footer is-dark">
+    <div class="site-footer__inner">
+      <div class="site-footer__bottom" style="border-top:0;padding-top:0;">
+        <p>&copy; 2026 Mori Studio.<br>Internal analytics.</p>
+        <p>Events live in the Google Sheet. No Drive files.</p>
+        <nav class="site-footer__socials" aria-label="Elsewhere">
+          <a href="studio-admin.html">Booking desk</a>
+          <a href="index.html">Website</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/analytics-admin.js"></script>
+</body>
+</html>

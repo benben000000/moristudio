@@ -1,0 +1,155 @@
+/* =========================================================
+   MORI STUDIO — loading screen
+   The bird walks and jumps on the grass from Point A to
+   Point B. Near Point B it flies a circle back to Point A,
+   then starts again. On loop.
+   ========================================================= */
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 24px var(--gutter);
+  background-color: var(--paper);
+  background-image: url("../texture/grain.png");
+  color: var(--ink);
+  transition: opacity 0.5s var(--ease);
+}
+
+.loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease), visibility 0s linear 0.5s;
+}
+
+html.loader-is-on,
+html.loader-is-on body {
+  overflow: hidden;
+}
+
+.loader__inner {
+  width: min(600px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 3vw, 30px);
+}
+
+.loader__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.loader__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.loader__brand img {
+  width: 24px;
+  height: auto;
+  display: block;
+}
+
+.loader__status {
+  font-size: 10px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.loader__scene {
+  position: relative;
+  height: clamp(170px, 32vh, 250px);
+}
+
+.loader__ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  height: 14px;
+}
+
+.loader__grass {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='14' viewBox='0 0 42 14'%3E%3Cpath fill='%230a0a0a' d='M0 14 L3 5 L6 14 L9 2 L12 14 L15 6 L18 14 L21 3 L24 14 L27 7 L30 14 L33 4 L36 14 L39 6 L42 14 Z'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: auto 100%;
+}
+
+.loader__ground::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--ink);
+}
+
+.loader__point {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.loader__point::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: 7px;
+  margin-bottom: 4px;
+  background: var(--ink);
+  opacity: 0.45;
+}
+
+.loader__point--a {
+  left: 14%;
+}
+
+.loader__point--b {
+  left: 86%;
+}
+
+.loader__bird {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(54px, 11vw, 88px);
+  height: auto;
+  display: block;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    display: none;
+  }
+}

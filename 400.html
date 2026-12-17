@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>400 — Bad request — MORI STUDIO</title>
+  <meta name="description" content="Something in the link is not right. Go back home and try again.">
+  <meta name="theme-color" content="#ece8e4">
+  <meta name="color-scheme" content="only light">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/error.css?v=2">
+  <link rel="stylesheet" href="assets/css/loader.css?v=2">
+  <script src="assets/js/loader.js?v=2" defer></script>
+</head>
+<body id="top">
+
+  <a class="skip-link" href="#main">skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="site-header__inner">
+      <a class="brand" href="index.html" data-bird-logo aria-label="Mori Studio home">
+        <img src="assets/brand/logo-mark.png" alt="" width="24" height="19">
+        <span>Mori Studio</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html#story">work</a>
+        <a href="index.html#studio">studio</a>
+        <a href="index.html#services">services</a>
+        <a href="index.html#visit">visit</a>
+        <a href="archive.html">archive</a>
+      </nav>
+      <a class="header-cta" href="index.html#book">book the space <span>&rarr;</span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobileMenu">menu</button>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+    <div class="mobile-menu__top">
+      <a class="brand" href="index.html">
+        <img src="assets/brand/logo-mark.png" alt="" width="24" height="19">
+        <span>Mori Studio</span>
+      </a>
+      <button class="menu-toggle menu-close" type="button">close</button>
+    </div>
+    <nav class="mobile-menu__nav" aria-label="Mobile">
+      <a href="index.html#story">work</a>
+      <a href="index.html#studio">studio</a>
+      <a href="index.html#services">services</a>
+      <a href="index.html#book">book</a>
+      <a href="index.html#visit">visit</a>
+      <a href="archive.html">archive</a>
+    </nav>
+    <div class="mobile-menu__foot">
+      <p class="label label--muted">Quezon City, PH</p>
+      <a class="label" href="mailto:themoristudioph@gmail.com">themoristudioph@gmail.com</a>
+    </div>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section class="error" aria-labelledby="errorTitle">
+      <div class="error__top">
+        <p class="label">Error 400</p>
+        <p class="label label--muted">Mori Studio</p>
+      </div>
+      <p class="error__code" aria-hidden="true">400</p>
+      <div class="error__row">
+        <h1 class="error__title" id="errorTitle">That link did not work.</h1>
+        <p class="error__text">Something in the link is not right. Go back home and try again.</p>
+        <nav class="error__links" aria-label="Helpful links">
+          <a class="error__link" href="index.html">back to home <span aria-hidden="true">&rarr;</span></a>
+          <a class="error__link" href="archive.html">see the archive</a>
+          <a class="error__link" href="index.html#visit">find the studio</a>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <canvas class="bird" id="bird" width="216" height="200" aria-hidden="true"></canvas>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/content.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/bird.js?v=2"></script>
+</body>
+</html>
