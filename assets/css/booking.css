@@ -864,6 +864,15 @@
   border-bottom-color: var(--ink);
 }
 
+.admin-row__actions button[data-action="delete"] {
+  color: #7a2f1a;
+  border-bottom-color: rgba(122, 47, 26, 0.4);
+}
+
+.admin-row__actions button[data-action="delete"]:hover {
+  border-bottom-color: #7a2f1a;
+}
+
 .admin-row__done {
   font-size: 8px;
   letter-spacing: 0.12em;

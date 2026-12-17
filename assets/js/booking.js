@@ -913,6 +913,7 @@
                   `<button type="button" data-action="cancel">cancel</button>` +
                   (booking.status !== "pending" ? `<button type="button" data-action="pending">reopen</button>` : "")
                 : `<span class="admin-row__done">done</span>`) +
+              `<button type="button" data-action="delete">delete</button>` +
             `</div>`;
 
           table.appendChild(row);
@@ -1019,6 +1020,36 @@
       }
     };
 
+    const removeBooking = async (ref) => {
+      const booking = view.bookings.find((item) => item.ref === ref);
+      if (!booking || view.busy) return;
+      if (!window.confirm(`Delete booking ${ref} from the sheet? This cannot be undone.`)) return;
+      view.busy = true;
+      setStatus(`Deleting ${ref}…`);
+
+      try {
+        if (live) {
+          const response = await request(null, {
+            action: "deleteBooking",
+            key: deskKey.get(),
+            ref
+          });
+          if (!response || response.ok === false) {
+            throw new Error((response && response.error) || "The sheet did not answer.");
+          }
+        } else {
+          localStore.write(localStore.read().filter((item) => item.ref !== ref));
+        }
+        view.bookings = view.bookings.filter((item) => item.ref !== ref);
+        renderAll();
+        setStatus(`${ref} was deleted.`, "ok");
+      } catch (error) {
+        setStatus(error.message || "Could not delete that booking.", "error");
+      } finally {
+        view.busy = false;
+      }
+    };
+
     if (listBox) {
       listBox.addEventListener("click", (event) => {
         const button = event.target.closest("[data-action]");
@@ -1026,6 +1057,10 @@
         const row = button.closest(".admin-row");
         if (!row) return;
         const action = button.dataset.action;
+        if (action === "delete") {
+          removeBooking(row.dataset.ref);
+          return;
+        }
         const next = action === "confirm" ? "confirmed" : action === "cancel" ? "cancelled" : "pending";
         updateStatus(row.dataset.ref, next);
       });
