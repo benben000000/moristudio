@@ -41,9 +41,19 @@
   };
 
   // A random id for this browser, used only for rate limiting sign-ins.
+  const randomPart = () => {
+    try {
+      const bytes = new Uint8Array(12);
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+    } catch (error) {
+      return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+    }
+  };
+
   let clientId = read("localStorage", CID_KEY);
   if (!/^[A-Za-z0-9_-]{6,48}$/.test(clientId)) {
-    clientId = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    clientId = "c" + Date.now().toString(36) + randomPart();
     write("localStorage", CID_KEY, clientId);
   }
 

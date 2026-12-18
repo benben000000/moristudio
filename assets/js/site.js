@@ -552,53 +552,9 @@
   });
 
   /* -------------------------------------------------------
-     Videos play while they are on screen
+     Videos stay on their poster and load only when someone
+     presses the native play button. No data is spent on autoplay.
      ------------------------------------------------------- */
-
-  const playVideo = (video) => {
-    const attempt = video.play();
-    if (attempt && typeof attempt.catch === "function") attempt.catch(() => {});
-  };
-
-  const videoObserver =
-    "IntersectionObserver" in window
-      ? new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) playVideo(entry.target);
-              else entry.target.pause();
-            });
-          },
-          { threshold: 0.3 }
-        )
-      : null;
-
-  const watchVideos = () => {
-    $$("video.archive-video").forEach((video) => {
-      if (video.dataset.watched) return;
-      video.dataset.watched = "1";
-      // With reduced motion, videos wait for a click instead of playing by themselves.
-      if (reduceMotion) return;
-      if (videoObserver) videoObserver.observe(video);
-      else playVideo(video);
-    });
-  };
-
-  document.addEventListener("click", (event) => {
-    const video = event.target.closest("video.archive-video");
-    if (!video) return;
-    if (video.paused) playVideo(video);
-    else video.pause();
-  });
-
-  watchVideos();
-
-  if ("MutationObserver" in window) {
-    new MutationObserver(() => watchVideos()).observe(document.body, {
-      childList: true,
-      subtree: true
-    });
-  }
 
   /* -------------------------------------------------------
      Book the space: bring the form forward

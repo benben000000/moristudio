@@ -406,13 +406,22 @@
 }
 
 .booking__field input::placeholder {
-  color: rgba(10, 10, 10, 0.32);
+  color: var(--muted);
+  opacity: 1;
 }
 
 .booking__field input:focus,
-.booking__field select:focus {
+.booking__field select:focus,
+.booking__field textarea:focus {
   outline: none;
   border-bottom-color: var(--ink);
+}
+
+.booking__field input:focus-visible,
+.booking__field select:focus-visible,
+.booking__field textarea:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .booking__field input[aria-invalid="true"],
