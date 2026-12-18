@@ -124,7 +124,14 @@
     lastTickSy: scrollOffset(),
     lastSide: 0,         // -1 left, 1 right, 0 centre: side of the last landing
     flapBoost: 1,        // wing beat speed follows the flight speed
+    scrollVel: 0,        // smoothed scroll speed (px per second)
+    carry: 1,            // how much of the scroll motion the bird takes while in the air
   };
+
+  // Fast scroll: the bird leaves its perch at once and flies along with the page.
+  const FAST_SCROLL = 1400;   // px per second
+  const FAST_WINDOW = 90;     // ms after the last scroll event
+  const isFastScroll = (now) => now - bird.lastScrollAt < FAST_WINDOW && bird.scrollVel > FAST_SCROLL;
 
   const anim = {
     name: "rest",
@@ -162,10 +169,10 @@
 
   // Text the bird may stand on: headings, paragraphs, quotes and big links.
   const TEXT_SELECTOR =
-    "h1, h2, h3, h4, p, blockquote, .service-row__name, .visit__big-link, .space__cta-link, .site-footer__wordmark";
-  // Solid boxes the bird may stand on, at their top edge: photo frames
-  // and the booking panels.
-  const BOX_SELECTOR = ".print__frame, .booking__panel";
+    "h1, h2, h3, h4, p, blockquote, .print__cap, .service-row__name, .visit__big-link, .space__cta-link, .site-footer__wordmark";
+  // Solid boxes the bird may stand on, at their top edge: photo frames,
+  // the booking panels, the day and time cells, and the reserve button.
+  const BOX_SELECTOR = ".print__frame, .booking__panel, .booking__day, .booking__slot, .booking__submit";
   // Never use anything in these places as a perch.
   const SKIP_ROOTS = ".mobile-menu, .site-header, .lightbox, .archive-toolbar, [hidden]";
   // Things that are solid: the bird must never cover them. Only real content
@@ -452,9 +459,22 @@
     };
   }
 
+  // Whole visible area: the last-resort landing band on small screens, where a
+  // clear spot can sit a little above or below the eye view.
+  function viewBox() {
+    const side = Math.min(viewW * 0.46, sizeW * 0.62);
+    return {
+      left: side,
+      right: viewW - side,
+      top: headerBottom + 10,
+      bottom: viewH - 10,
+    };
+  }
+
   // Area the bird may fly in (a little wider than the landing area).
   function flightBox() {
-    const padX = Math.max(18, sizeW * 0.34);
+    // Keep the whole bird on screen: the pad is at least half its width.
+    const padX = Math.max(20, sizeW * 0.52);
     return {
       left: padX,
       right: viewW - padX,
@@ -528,7 +548,8 @@
     for (const el of document.querySelectorAll(TEXT_SELECTOR)) {
       if (el.closest(SKIP_ROOTS)) continue;
       const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
-      if (fs < 12) continue; // tiny labels and captions are too small to stand on
+      // On phones there is less room, so small labels and captions can hold the bird.
+      if (fs < (viewW < 720 ? 8.5 : 12)) continue;
       const w = el.getBoundingClientRect().width;
       const fracs = w > sizeW * 4
         ? [0.36, 0.64, 0.5, 0.2, 0.8]
@@ -663,14 +684,18 @@
     return null;
   }
 
-  // Clear spot in the eye view, or the nearest clear spot in the fallback
-  // band. Sets node.band: true when the spot is in the eye view.
+  // Clear spot in the eye view, then in the wider band, then anywhere on the
+  // screen. Sets node.band: true when the spot is in the eye view.
   function pickSpot(node) {
-    const spot = clearPointFor(node, eyeBox());
-    node.band = true;
-    if (spot) return spot;
+    let spot = clearPointFor(node, eyeBox());
+    if (spot) {
+      node.band = true;
+      return spot;
+    }
     node.band = false;
-    return clearPointFor(node, restBox());
+    spot = clearPointFor(node, restBox());
+    if (spot) return spot;
+    return clearPointFor(node, viewBox());
   }
 
   // Measure the spot under a resting bird again, on the same object and at
@@ -772,6 +797,7 @@
     // always lands on a solid object.
     let pick = tryIn(band, true);
     if (!pick && allowEdge !== true) pick = tryIn(restBox(), false);
+    if (!pick && allowEdge !== true) pick = tryIn(viewBox(), false);
     return pick;
   }
 
@@ -842,7 +868,13 @@
       if (pt && Math.abs(pt.x - bird.docX) > 12) bird.dir = pt.x > bird.docX ? 1 : -1;
     }
     // Leaving the logo uses a quick spring, so the bird dives into the page.
-    setAnim("takeoff", { blend: true, dur: 0.16, fps: bird.logoAir ? 28 : undefined });
+    // A fast scroll also gets a quick spring: the bird leaves the perch at once.
+    const fast = isFastScroll(performance.now());
+    setAnim("takeoff", {
+      blend: true,
+      dur: fast ? 0.09 : 0.16,
+      fps: fast ? 34 : bird.logoAir ? 28 : undefined,
+    });
   }
 
   function startLanding(t, pt) {
@@ -935,6 +967,13 @@
     // Back at the very top of the home page: go home to the logo.
     if (getLogoPerch() && logoUsable()) {
       startTakeoff(getLogoPerch());
+      return;
+    }
+
+    // Fast scroll: do not ride the perch across the screen like a sticker.
+    // Leave it at once and fly along with the page.
+    if (isFastScroll(now)) {
+      startTakeoff();
       return;
     }
 
@@ -1031,19 +1070,19 @@
     } else if (now - bird.targetCheckAt > 140) {
       bird.targetCheckAt = now;
       const t = bird.target;
-      const pt = nodePoint(t);
-      const rest = restBox();
-      let ok;
-      if (t.kind === "logo") ok = logoUsable();
-      else if (!pt || !t.el || !t.el.isConnected || !isShown(t.el)) ok = false;
-      else {
-        const inBand = pt.x >= band.left && pt.x <= band.right &&
-          pt.y >= band.top - 8 && pt.y <= band.bottom + 8;
-        const inRest = pt.x >= rest.left && pt.x <= rest.right &&
-          pt.y >= rest.top + 6 && pt.y <= rest.bottom - 6;
-        // A target in the eye view is good. A fallback target stays while it
-        // is in the wider band.
-        ok = inBand || (inRest && !t.band);
+        const pt = nodePoint(t);
+        const view = viewBox();
+        let ok;
+        if (t.kind === "logo") ok = logoUsable();
+        else if (!pt || !t.el || !t.el.isConnected || !isShown(t.el)) ok = false;
+        else {
+          const inBand = pt.x >= band.left && pt.x <= band.right &&
+            pt.y >= band.top - 8 && pt.y <= band.bottom + 8;
+          const inView = pt.x >= view.left && pt.x <= view.right &&
+            pt.y >= view.top - 2 && pt.y <= view.bottom + 2;
+          // A target in the eye view is good. A fallback target stays while it
+          // is anywhere on the screen.
+          ok = inBand || (inView && !t.band);
         if (inBand) t.band = true;
       }
       if (!ok) pickTarget(true);
@@ -1122,7 +1161,9 @@
     const accel = desired > speed ? (outOfBand || toLogo ? 2800 : 1250) : 2000;
     speed += clamp(desired - speed, -accel * dt, accel * dt);
     if (speed < 4 && desired < 4) speed = 0;
-    bird.flapBoost = clamp(0.9 + speed / 380, 0.9, 2.6);
+    // Wing beat follows the flight speed and the scroll speed.
+    const scrollBeat = bird.scrollVel > 900 ? Math.min(1.2, bird.scrollVel / 3200) : 0;
+    bird.flapBoost = clamp(0.9 + speed / 380 + scrollBeat, 0.9, 3);
     bird.vx = Math.cos(angle) * speed;
     bird.vy = Math.sin(angle) * speed;
     bird.docX += bird.vx * dt;
@@ -1157,11 +1198,11 @@
     }
     if (t) {
       const pt = nodePoint(t);
-      const rest = restBox();
+      const view = viewBox();
       const alive = t.kind === "logo" ? logoUsable() :
         pt &&
-        pt.x >= rest.left && pt.x <= rest.right &&
-        pt.y >= rest.top + 6 && pt.y <= rest.bottom - 6;
+        pt.x >= view.left && pt.x <= view.right &&
+        pt.y >= view.top - 2 && pt.y <= view.bottom + 2;
       if (!alive) {
         // The page moved the landing spot away. Keep flying.
         abortLanding();
@@ -1216,6 +1257,11 @@
       setAnim("flap", { blend: true, dur: 0.14 });
     } else if (anim.name === "land") {
       const t = bird.target;
+      // The page may have moved things during the landing: check the spot once more.
+      if (t && t.kind !== "logo" && t.kind !== "edge" && !pickSpot(t)) {
+        abortLanding();
+        return;
+      }
       const sy = scrollOffset();
       bird.mode = "rest";
       bird.perch = t;
@@ -1357,9 +1403,16 @@
     // the page instead of being left at the top or bottom edge of the view.
     const dsy = sy - bird.lastTickSy;
     bird.lastTickSy = sy;
+    const scrollVel = Math.abs(dsy) / dt;
+    bird.scrollVel += (scrollVel - bird.scrollVel) * Math.min(1, dt * 14);
+    // While the page moves fast, the bird takes only part of the scroll with
+    // it: it drifts with the page flow and flaps harder, like flying along
+    // with the scroll instead of sliding in place.
+    const fast = isFastScroll(now);
+    bird.carry = fast ? 0.78 : 1;
     if (dsy) {
-      if (bird.mode === "takeoff") bird.takeoffY += dsy;
-      else bird.docY += dsy;
+      if (bird.mode === "takeoff") bird.takeoffY += dsy * bird.carry;
+      else bird.docY += dsy * bird.carry;
     }
 
     if (bird.mode === "rest") updateRest(now, sy);
