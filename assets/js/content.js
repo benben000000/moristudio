@@ -14,7 +14,7 @@
   const CONFIG = window.MORI_CONFIG || {};
   const endpoint = String(CONFIG.endpoint || "");
   const live = Boolean(endpoint);
-  const KEY_STORE = "mori.deskKey.v1";
+  const Auth = window.MoriAuth || null;
   const EDIT_FLAG = new URLSearchParams(window.location.search).has("edit");
 
   const $ = (selector, context = document) => context.querySelector(selector);
@@ -29,35 +29,24 @@
       "'": "&#39;"
     }[character]));
 
-  const deskKey = {
-    get() {
-      try {
-        return window.sessionStorage.getItem(KEY_STORE) || "";
-      } catch (error) {
-        return "";
-      }
-    },
-    set(value) {
-      try {
-        window.sessionStorage.setItem(KEY_STORE, value);
-      } catch (error) {
-        /* private mode */
-      }
-    }
-  };
-
   const api = async (params, payload) => {
     if (!live) return null;
     if (payload) {
+      // Signed-in writes carry the short-lived session token and a client id.
+      const body = Object.assign(
+        { cid: Auth ? Auth.cid() : "", token: Auth ? Auth.token() : "" },
+        payload
+      );
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
         redirect: "follow"
       });
       if (!response.ok) throw new Error(`The sheet answered ${response.status}.`);
       return response.json();
     }
+    if (params && params.action === "content") { params = Object.assign({}, params); params.v = "site"; }
     const url = new URL(endpoint);
     Object.keys(params || {}).forEach((key) => url.searchParams.set(key, params[key]));
     const response = await fetch(url.toString(), { redirect: "follow", cache: "no-store" });
@@ -163,11 +152,15 @@
     const { src, video } = splitValue(value);
     const isVideo = media.tagName === "VIDEO";
 
+    // A photo built from <picture> sources must lose them when the studio
+    // swaps in a Drive upload (the Drive URL has no 480/960 variants).
+    const picture = media.parentElement && media.parentElement.tagName === "PICTURE" ? media.parentElement : null;
+
     if (video !== isVideo) {
       const next = video
         ? buildVideo(src, media.className, media.dataset.photo)
         : buildImage(src, media.className, media.dataset.photo);
-      media.replaceWith(next);
+      (picture || media).replaceWith(next);
       // A video plays in place, so its frame must not open the photo viewer.
       const frame = video ? next.closest("[data-lightbox]") : null;
       if (frame) {
@@ -179,7 +172,11 @@
 
     if (isVideo) setVideoSrc(media, src);
     else media.src = src;
-    if (!isVideo) media.removeAttribute("srcset");
+    if (!isVideo) {
+      if (picture) $$("source", picture).forEach((source) => source.remove());
+      media.removeAttribute("srcset");
+      media.removeAttribute("data-full");
+    }
     const frame = media.closest("[data-lightbox]");
     if (frame) frame.dataset.full = src;
   };
@@ -257,6 +254,11 @@
       all.textContent = String(total);
       const counter = document.getElementById("archiveCount");
       if (counter) counter.textContent = `${total} photograph${total === 1 ? "" : "s"} and video${total === 1 ? "" : "s"}`;
+    }
+
+    // Let the archive page show the new items (with its page limit).
+    if (window.MoriArchive && typeof window.MoriArchive.reload === "function") {
+      window.MoriArchive.reload();
     }
   };
 
@@ -367,28 +369,30 @@
       }
     };
 
-    const checkKey = async (key) => {
-      try {
-        const data = await api({ action: "check", key });
-        return Boolean(data && data.ok);
-      } catch (error) {
-        return false;
-      }
-    };
-
     const open = async () => {
-      lock.hidden = true;
-
       if (!live) {
+        lock.hidden = true;
         enable();
         setStatus("Preview only: add the sheet endpoint in config.js to save.", "error");
         return;
       }
 
-      const key = deskKey.get();
-      if (!key) return lockAgain();
-      if (await checkKey(key)) return enable();
-      lockAgain("That key was not accepted. Try again.");
+      // The session token is checked by the server on the first save.
+      if (Auth && Auth.token()) {
+        lock.hidden = true;
+        enable();
+        return;
+      }
+      lockAgain();
+    };
+
+    const handleLocked = (data) => {
+      if (Auth && Auth.isUnauthorized(data)) {
+        Auth.clear();
+        lockAgain("Your session ended. Enter the desk key to open it again.");
+        return true;
+      }
+      return false;
     };
 
     /* Text */
@@ -489,13 +493,16 @@
 
         const data = await api(null, {
           action: "upload",
-          key: deskKey.get(),
           name: upload.name,
           mime: upload.mime,
           data: upload.data,
           archive: true,
           caption: baseName || "Mori Studio"
         });
+        if (handleLocked(data)) {
+          applyMedia(holder, before);
+          return;
+        }
         if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
 
         const value = video ? VIDEO_PREFIX + data.src : data.src;
@@ -525,7 +532,8 @@
 
       try {
         const items = Array.from(pending.entries()).map(([key, value]) => ({ key, value }));
-        const data = await api(null, { action: "saveContent", key: deskKey.get(), items });
+        const data = await api(null, { action: "saveContent", items });
+        if (handleLocked(data)) return;
         if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
         pending.clear();
         setStatus(
@@ -553,11 +561,17 @@
       window.location.href = url.toString();
     });
 
-    keyForm.addEventListener("submit", (event) => {
+    keyForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const value = (keyInput.value || "").trim();
-      if (!value) return;
-      deskKey.set(value);
+      if (!value || !Auth) return;
+      if (lockBox) lockBox.textContent = "Checking the desk key…";
+      const result = await Auth.login(value);
+      if (!result.ok) {
+        lockAgain(result.code === "network" ? result.error : "Not allowed.");
+        return;
+      }
+      keyInput.value = "";
       open();
     });
 

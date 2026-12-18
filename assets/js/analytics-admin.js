@@ -10,7 +10,7 @@
   const CONFIG = window.MORI_CONFIG || {};
   const endpoint = String(CONFIG.endpoint || "");
   const live = Boolean(endpoint);
-  const KEY_STORE = "mori.deskKey.v1";
+  const Auth = window.MoriAuth || null;
 
   const $ = (selector, context = document) => context.querySelector(selector);
   const $$ = (selector, context = document) => Array.from(context.querySelectorAll(selector));
@@ -23,40 +23,23 @@
       "'": "&#39;"
     }[character]));
 
-  const deskKey = {
-    get() {
-      try {
-        return window.sessionStorage.getItem(KEY_STORE) || "";
-      } catch (error) {
-        return "";
-      }
-    },
-    set(value) {
-      try {
-        window.sessionStorage.setItem(KEY_STORE, value);
-      } catch (error) {
-        /* private mode */
-      }
-    },
-    clear() {
-      try {
-        window.sessionStorage.removeItem(KEY_STORE);
-      } catch (error) {
-        /* nothing to clear */
-      }
-    }
+  const request = async (payload) => {
+    if (!live || !Auth) return null;
+    return Auth.post(payload);
   };
 
-  const request = async (payload) => {
-    if (!live) return null;
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      redirect: "follow"
-    });
-    if (!response.ok) throw new Error(`The sheet answered ${response.status}.`);
-    return response.json();
+  const clearPanels = () => {
+    view.data = null;
+    [statsBox, chartBox, funnelBox, insightBox, sourcesBox, campaignsBox, pagesBox, devicesBox, hoursBox, abandonsBox]
+      .forEach((box) => {
+        if (box) box.innerHTML = "";
+      });
+  };
+
+  const relock = (message) => {
+    if (Auth) Auth.clear();
+    clearPanels();
+    askForKey(message);
   };
 
   const source = document.getElementById("anSource");
@@ -489,8 +472,7 @@
       setSource("Preview mode: add the Apps Script endpoint in assets/js/config.js to read live events.", "preview");
       return;
     }
-    const key = deskKey.get();
-    if (!key) {
+    if (!Auth || !Auth.token()) {
       askForKey();
       return;
     }
@@ -498,12 +480,11 @@
     view.busy = true;
     setStatus("Reading the events…");
     try {
-      const data = await request({ action: "analytics", key, days: view.days });
+      const data = await request({ action: "analytics", days: view.days });
       if (!data || data.ok === false) {
         const message = (data && data.error) || "The sheet did not answer.";
-        if (/admin key/i.test(message)) {
-          deskKey.clear();
-          askForKey("That key was not accepted. Try again.");
+        if (Auth.isUnauthorized(data)) {
+          relock("Your session ended. Enter the desk key to open it again.");
           return;
         }
         throw new Error(message);
@@ -522,29 +503,26 @@
   };
 
   if (keyForm) {
-    keyForm.addEventListener("submit", (event) => {
+    keyForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const value = (keyInput && keyInput.value.trim()) || "";
-      if (!value) return;
-      deskKey.set(value);
+      if (!value || !Auth) return;
+      setSource("Checking the desk key…");
+      const result = await Auth.login(value);
+      if (!result.ok) {
+        askForKey(result.code === "network" ? result.error : "Not allowed.");
+        return;
+      }
+      if (keyInput) keyInput.value = "";
+      hideKeyForm();
       load();
     });
   }
 
   if (lockButton) {
-    lockButton.addEventListener("click", () => {
-      deskKey.clear();
-      view.data = null;
-      if (statsBox) statsBox.innerHTML = "";
-      if (chartBox) chartBox.innerHTML = "";
-      if (funnelBox) funnelBox.innerHTML = "";
-      if (insightBox) insightBox.innerHTML = "";
-      if (sourcesBox) sourcesBox.innerHTML = "";
-      if (pagesBox) pagesBox.innerHTML = "";
-      if (devicesBox) devicesBox.innerHTML = "";
-      if (hoursBox) hoursBox.innerHTML = "";
-      if (abandonsBox) abandonsBox.innerHTML = "";
-      askForKey("Locked. Enter the key to open it again.");
+    lockButton.addEventListener("click", async () => {
+      if (Auth) await Auth.logout();
+      relock("Locked. Enter the key to open it again.");
     });
   }
 

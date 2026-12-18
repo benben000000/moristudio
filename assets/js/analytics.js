@@ -13,7 +13,7 @@
   const endpoint = String(CONFIG.endpoint || "");
   const live = Boolean(endpoint);
   const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
-  const adminPage = page === "studio-admin.html" || page === "analytics.html";
+  const adminPage = page === "studio-admin.html" || page === "analytics.html" || page === "featured.html";
   const editMode = new URLSearchParams(window.location.search).has("edit");
   if (adminPage) return;
 
@@ -313,7 +313,7 @@
       });
       flush(true);
     } else if (step === "error") {
-      track("book_error", { msg: String(detail.message || "").slice(0, 80) });
+      track("book_error", { code: String(detail.code || "failed").slice(0, 24) });
     } else if (step === "again") {
       ls.remove(intentKey);
     }
@@ -469,6 +469,7 @@
         url.searchParams.set("action", "availability");
         url.searchParams.set("from", intent.date);
         url.searchParams.set("to", intent.date);
+        url.searchParams.set("v", visitor);
         const response = await fetch(url.toString(), { redirect: "follow", cache: "no-store" });
         const data = await response.json();
         const taken = data && data.booked && data.booked[intent.date] ? data.booked[intent.date] : [];

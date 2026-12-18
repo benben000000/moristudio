@@ -26,32 +26,8 @@
 
   const live = Boolean(CONFIG.endpoint);
   const STORE_KEY = "mori.bookings.v1";
-  const KEY_STORE = "mori.deskKey.v1";
-
-  // The desk key is typed on studio-admin.html and kept for the tab only.
-  const deskKey = {
-    get() {
-      try {
-        return window.sessionStorage.getItem(KEY_STORE) || "";
-      } catch (error) {
-        return "";
-      }
-    },
-    set(value) {
-      try {
-        window.sessionStorage.setItem(KEY_STORE, value);
-      } catch (error) {
-        /* private mode: the key still works for this page load */
-      }
-    },
-    clear() {
-      try {
-        window.sessionStorage.removeItem(KEY_STORE);
-      } catch (error) {
-        /* nothing to clear */
-      }
-    }
-  };
+  const Auth = window.MoriAuth || null;
+  const STUDIO_EMAIL = "themoristudioph@gmail.com";
   const SLOTS = CONFIG.slots.slice();
 
   // The analytics script gives each browser a random id. The booking
@@ -93,10 +69,15 @@
     return next;
   };
 
-  const today = () => {
+  const localToday = () => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   };
+
+  // The studio's day comes from the server (Asia/Manila), not from the
+  // visitor's clock. Until the first answer arrives, use the local clock.
+  let serverToday = "";
+  const today = () => (serverToday ? fromIso(serverToday) : localToday());
 
   const WEEKDAY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
   const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -148,39 +129,58 @@
     }
   };
 
-  const request = async (params, payload) => {
+  const withTimeout = async (url, options, ms) => {
+    if (typeof AbortController !== "function") return fetch(url, options);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), ms || 20000);
+    try {
+      return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  const request = async (params, payload, timeoutMs) => {
     if (!live) return null;
 
     if (payload) {
-      const response = await fetch(CONFIG.endpoint, {
-        method: "POST",
-        // text/plain keeps this a simple request: no CORS preflight.
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
-        redirect: "follow"
-      });
+      const response = await withTimeout(
+        CONFIG.endpoint,
+        {
+          method: "POST",
+          // text/plain keeps this a simple request: no CORS preflight.
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          redirect: "follow"
+        },
+        timeoutMs || 20000
+      );
       if (!response.ok) throw new Error(`The booking desk answered ${response.status}.`);
       return response.json();
     }
 
     const url = new URL(CONFIG.endpoint);
     Object.keys(params).forEach((key) => url.searchParams.set(key, params[key]));
-    const response = await fetch(url.toString(), { redirect: "follow", cache: "no-store" });
+    const response = await withTimeout(url.toString(), { redirect: "follow", cache: "no-store" }, timeoutMs || 15000);
     if (!response.ok) throw new Error(`The booking desk answered ${response.status}.`);
     return response.json();
   };
 
+  // Only the preview mode (no endpoint) makes a local reference.
   const makeRef = () => {
     const stamp = Date.now().toString(36).toUpperCase().slice(-4);
     const salt = Math.random().toString(36).toUpperCase().slice(2, 4);
     return `MS-${stamp}${salt}`;
   };
 
+  const makeIdem = () =>
+    "id" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+
   /* -------------------------------------------------------
      Availability
      ------------------------------------------------------- */
 
-  const emptyAvailability = () => ({ booked: {}, closed: [], slots: SLOTS.slice() });
+  const emptyAvailability = () => ({ booked: {}, closed: [], slots: SLOTS.slice(), today: "" });
 
   const localAvailability = (days) => {
     const result = emptyAvailability();
@@ -197,11 +197,12 @@
   const fetchAvailability = async (from, to) => {
     if (!live) return localAvailability(listDays(from, to));
     try {
-      const data = await request({ action: "availability", from, to });
+      const data = await request({ action: "availability", from, to, v: visitorId() });
       if (!data || data.ok === false) throw new Error((data && data.error) || "Unavailable");
       return {
         booked: data.booked || {},
         closed: data.closed || [],
+        today: /^\d{4}-\d{2}-\d{2}$/.test(String(data.today || "")) ? data.today : "",
         slots: Array.isArray(data.slots) && data.slots.length ? data.slots : SLOTS
       };
     } catch (error) {
@@ -242,6 +243,11 @@
     const confirmCopy = document.getElementById("bookingConfirmCopy");
     const againButton = document.getElementById("bookingAgain");
     const liveNote = document.getElementById("bookingLiveNote");
+
+    // Spam controls and retry token for the booking form.
+    const formShownAt = Date.now();
+    let idemToken = "";
+    let lastAttemptKey = "";
 
     const view = {
       start: today(),
@@ -301,6 +307,10 @@
         button.dataset.day = day;
         button.setAttribute("role", "option");
         button.setAttribute("aria-selected", String(selected));
+        const spoken =
+          `${WEEKDAY_LONG[cursor.getDay()]} ${cursor.getDate()} ${MONTH[cursor.getMonth()]} ${cursor.getFullYear()}, ` +
+          `${closed ? "closed" : full ? "full" : `${free.length} times open`}`;
+        button.setAttribute("aria-label", spoken);
         button.classList.toggle("is-selected", selected);
         button.classList.toggle("is-closed", closed || full);
         button.disabled = closed || full;
@@ -369,6 +379,10 @@
       const from = isoDate(view.start);
       const to = isoDate(windowEnd());
       view.availability = await fetchAvailability(from, to);
+      if (view.availability.today) {
+        serverToday = view.availability.today;
+        if (view.start < today()) view.start = today();
+      }
       render();
       if (liveNote) {
         liveNote.textContent = live
@@ -387,7 +401,29 @@
     };
 
     const clearErrors = () => {
-      $$("[aria-invalid]", form).forEach((field) => field.removeAttribute("aria-invalid"));
+      $$("[aria-invalid]", form).forEach((field) => {
+        field.removeAttribute("aria-invalid");
+        field.removeAttribute("aria-describedby");
+      });
+      $$(".booking__field-error", form).forEach((note) => note.remove());
+    };
+
+    // Put the message next to the field it belongs to.
+    const fieldError = (fieldName, message) => {
+      const field = form.elements[fieldName];
+      if (!field) return;
+      field.setAttribute("aria-invalid", "true");
+      const owner = field.closest(".booking__field") || field.parentElement;
+      if (!owner) return;
+      let note = owner.querySelector(".booking__field-error");
+      if (!note) {
+        note = document.createElement("p");
+        note.className = "booking__field-error";
+        owner.appendChild(note);
+      }
+      note.id = "booking-" + (field.id || fieldName) + "-error";
+      note.textContent = message;
+      field.setAttribute("aria-describedby", note.id);
     };
 
     const showConfirmation = (ref, booking) => {
@@ -396,7 +432,10 @@
       confirmPanel.hidden = false;
       if (confirmRef) confirmRef.textContent = ref;
       if (confirmCopy) {
-        confirmCopy.textContent = `${prettyDate(booking.date)} at ${booking.time}. We will write back to ${booking.email} to confirm the room.`;
+        confirmCopy.textContent =
+          `${prettyDate(booking.date)} at ${booking.time}. ` +
+          `This is a request, not a confirmed booking. ` +
+          `We will write back to ${booking.email} to confirm the room.`;
       }
       confirmPanel.focus({ preventScroll: true });
       form.reset();
@@ -423,18 +462,25 @@
         date: view.date,
         time: view.time
       };
+      const trap = String(data.get("website") || "").trim();
 
+      let firstBad = null;
       if (!values.name) {
-        form.elements.name.setAttribute("aria-invalid", "true");
-        return setStatus("Please write your name.", "error");
+        fieldError("name", "Please write your name.");
+        firstBad = firstBad || form.elements.name;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-        form.elements.email.setAttribute("aria-invalid", "true");
-        return setStatus("Please write an email we can reply to.", "error");
+        fieldError("email", "Please write an email we can reply to.");
+        firstBad = firstBad || form.elements.email;
       }
       if (!values.phone) {
-        form.elements.phone.setAttribute("aria-invalid", "true");
-        return setStatus("Please write a phone number.", "error");
+        fieldError("phone", "Please write a phone number.");
+        firstBad = firstBad || form.elements.phone;
+      }
+      if (firstBad) {
+        setStatus("Please check the fields marked below.", "error");
+        firstBad.focus();
+        return;
       }
       if (!view.date || isClosed(values.date)) {
         return setStatus("Please choose an open day.", "error");
@@ -454,10 +500,24 @@
       }
       setStatus("Sending your request…");
 
+      // One token per attempt. A retry after a timeout sends the same token,
+      // so the server never makes the same booking twice.
+      const attemptKey = JSON.stringify([
+        values.date, values.time, values.name, values.email, values.phone,
+        values.purpose, values.guests, values.notes
+      ]);
+      if (!idemToken || attemptKey !== lastAttemptKey) {
+        idemToken = makeIdem();
+        lastAttemptKey = attemptKey;
+      }
+
       const payload = Object.assign({}, values, {
         action: "book",
         source: "website",
-        visitor: visitorId()
+        visitor: visitorId(),
+        idem: idemToken,
+        hp: trap,
+        elapsed: Date.now() - formShownAt
       });
       emitBooking("submit", {
         date: values.date,
@@ -469,18 +529,39 @@
       try {
         let result = null;
         if (live) {
-          const response = await request(null, payload);
-          if (!response) throw new Error("No answer from the booking desk.");
-          if (response.ok === false) throw new Error(response.error || "That time is no longer free.");
-          result = response.booking || { ref: response.ref, date: values.date, time: values.time, email: values.email };
-        }
-
-        if (!live) {
+          let response = null;
+          try {
+            response = await request(null, payload, 20000);
+          } catch (error) {
+            const timedOut = error && (error.name === "AbortError" || /abort/i.test(String(error.message || "")));
+            const failure = new Error(
+              timedOut
+                ? `We did not get an answer in time. Your request may have reached the studio. Please do not send it again right away. If you are unsure, email ${STUDIO_EMAIL}.`
+                : `We could not reach the booking desk. Check your connection and try again. If it still fails, email ${STUDIO_EMAIL}.`
+            );
+            failure.code = timedOut ? "timeout" : "network";
+            throw failure;
+          }
+          if (!response) throw Object.assign(new Error("No answer from the booking desk."), { code: "network" });
+          if (response.ok === false) {
+            const failure = new Error(response.error || "We could not send the request. Please try again.");
+            failure.code = response.code || "failed";
+            throw failure;
+          }
+          // Only a server-confirmed booking with a reference counts as success.
+          if (!response.booking || !response.booking.ref) {
+            throw Object.assign(
+              new Error(`We could not confirm the request. Please email ${STUDIO_EMAIL} before sending it again.`),
+              { code: "bad_response" }
+            );
+          }
+          result = response.booking;
+        } else {
           const bookings = localStore.read();
           const clash = bookings.some(
             (booking) => booking.date === values.date && booking.time === values.time && booking.status !== "cancelled"
           );
-          if (clash) throw new Error("That time was just taken. Please choose another.");
+          if (clash) throw Object.assign(new Error("That time was just taken. Please choose another."), { code: "taken" });
           const ref = makeRef();
           bookings.push({
             ref,
@@ -497,20 +578,32 @@
             source: "preview"
           });
           localStore.write(bookings);
-          result = { ref, date: values.date, time: values.time, email: values.email };
+          result = { ref, date: values.date, time: values.time };
         }
 
-        showConfirmation(result.ref || "MS-0000", result);
+        showConfirmation(result.ref, {
+          date: result.date || values.date,
+          time: result.time || values.time,
+          email: values.email
+        });
         emitBooking("success", {
           ref: result.ref || "",
           date: result.date || values.date,
           time: result.time || values.time
         });
+        idemToken = "";
+        lastAttemptKey = "";
         view.time = "";
         await loadWindow();
       } catch (error) {
-        emitBooking("error", { message: error.message || "" });
+        emitBooking("error", { code: error.code || "failed" });
         setStatus(error.message || "We could not send the request. Please try again.", "error");
+        if (error.code === "taken") {
+          // The slot went while the visitor was typing: reload live state.
+          view.time = "";
+          await loadWindow();
+          setStatus(error.message, "error");
+        }
       } finally {
         view.sending = false;
         if (submitButton) {
@@ -609,9 +702,18 @@
      The booking desk (studio-admin.html)
      ------------------------------------------------------- */
 
+  /* -------------------------------------------------------
+     The booking desk (studio-admin.html)
+     Locked by default. The dashboard stays hidden and no admin
+     data is requested until the server accepts the desk key and
+     returns a short-lived session token.
+     ------------------------------------------------------- */
+
   const admin = document.getElementById("adminApp");
 
   if (admin) {
+    const lockScreen = document.getElementById("adminLock");
+    const panel = document.getElementById("adminPanel");
     const listBox = document.getElementById("adminList");
     const statsBox = document.getElementById("adminStats");
     const monthBox = document.getElementById("adminMonth");
@@ -624,39 +726,26 @@
     const filterButtons = $$(".admin-filter");
     const keyForm = document.getElementById("adminKeyForm");
     const keyInput = document.getElementById("adminKeyInput");
-    const lockButton = document.getElementById("adminLock");
+    const keySubmit = document.getElementById("adminKeySubmit");
+    const lockMsg = document.getElementById("adminLockMsg");
+    const lockButton = document.getElementById("adminLockButton");
     const archiveList = document.getElementById("archiveList");
     const archiveStatus = document.getElementById("archiveStatus");
     const archiveSource = document.getElementById("archiveSource");
+    const opsList = document.getElementById("adminOpsList");
+    const alertsBox = document.getElementById("adminAlerts");
 
-    if (keyForm) {
-      keyForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const value = (keyInput && keyInput.value.trim()) || "";
-        if (!value) return;
-        deskKey.set(value);
-        statusBox && (statusBox.textContent = "");
-        load();
-      });
-    }
-
-    if (lockButton) {
-      lockButton.addEventListener("click", () => {
-        deskKey.clear();
-        view.bookings = [];
-        renderAll();
-        askForKey("The desk is locked. Enter the key to open it again.");
-      });
-    }
+    let authState = "locked";
 
     const view = {
       bookings: [],
       filter: "all",
       query: "",
       day: "",
-      month: new Date(today().getFullYear(), today().getMonth(), 1),
+      month: new Date(localToday().getFullYear(), localToday().getMonth(), 1),
       busy: false,
-      archive: []
+      archive: [],
+      ops: null
     };
 
     const setNotice = (text, tone = "") => {
@@ -694,6 +783,62 @@
       created: String((item && (item.created || item.Created)) || "").trim()
     });
 
+    // Clear every piece of dashboard data from the page.
+    const clearDashboard = () => {
+      if (statsBox) statsBox.innerHTML = "";
+      if (listBox) listBox.innerHTML = "";
+      if (monthBox) monthBox.innerHTML = "";
+      if (archiveList) archiveList.innerHTML = "";
+      if (opsList) opsList.innerHTML = "";
+      if (alertsBox) alertsBox.innerHTML = "";
+      if (archiveSource) archiveSource.textContent = "Reading the archive…";
+      if (searchField) searchField.value = "";
+      if (statusBox) statusBox.textContent = "";
+      if (archiveStatus) archiveStatus.textContent = "";
+      if (notice) notice.textContent = "";
+    };
+
+    const lockAdmin = (message) => {
+      authState = "locked";
+      view.bookings = [];
+      view.archive = [];
+      view.ops = null;
+      view.query = "";
+      view.day = "";
+      view.busy = false;
+      if (Auth) Auth.clear();
+      clearDashboard();
+      if (panel) panel.hidden = true;
+      if (lockScreen) lockScreen.hidden = false;
+      if (keyInput) keyInput.value = "";
+      if (lockMsg) lockMsg.textContent = message || "";
+      if (keyForm) keyForm.hidden = false;
+      if (keyInput) keyInput.focus();
+    };
+
+    const unlockAdmin = () => {
+      authState = "authenticated";
+      if (lockScreen) lockScreen.hidden = true;
+      if (panel) panel.hidden = false;
+      if (lockMsg) lockMsg.textContent = "";
+    };
+
+    // All admin calls go through here. A rejected token locks the desk again.
+    const adminPost = async (payload) => {
+      if (!Auth || !live) throw Object.assign(new Error("Sign-in is not available."), { code: "unauthorized" });
+      let data;
+      try {
+        data = await Auth.post(payload);
+      } catch (error) {
+        throw Object.assign(new Error("The desk did not answer. Check the connection and try again."), { code: "network" });
+      }
+      if (data && data.ok === false && data.code === "unauthorized") {
+        lockAdmin("Your session ended. Enter the desk key to open the desk again.");
+        throw Object.assign(new Error("Not allowed."), { code: "unauthorized" });
+      }
+      return data;
+    };
+
     const renderArchive = () => {
       if (!archiveList) return;
       if (!view.archive.length) {
@@ -717,12 +862,14 @@
     };
 
     const loadArchive = async () => {
+      if (authState !== "authenticated") return;
       if (!live) {
         if (archiveSource) archiveSource.textContent = "Preview mode: no live archive.";
         return;
       }
       try {
         const data = await request({ action: "content" });
+        if (authState !== "authenticated") return;
         if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
         view.archive = (data.archive || []).map(normaliseArchive).filter((item) => item.src);
         renderArchive();
@@ -732,33 +879,74 @@
       }
     };
 
+    const renderOps = () => {
+      if (!alertsBox || !opsList) return;
+      const ops = view.ops;
+      alertsBox.innerHTML = ops && ops.alerts && ops.alerts.length
+        ? ops.alerts.map((text) => `<p class="admin-alert">${escapeHtml(text)}</p>`).join("")
+        : "";
+      if (!ops || !ops.rows || !ops.rows.length) {
+        opsList.innerHTML = '<p class="admin-empty">No activity yet.</p>';
+        return;
+      }
+      opsList.innerHTML =
+        '<div class="admin-ops__rows">' +
+        ops.rows
+          .slice(0, 30)
+          .map(
+            (row) =>
+              '<div class="admin-ops__row">' +
+              `<span class="admin-ops__time">${escapeHtml(row.time)}</span>` +
+              `<span class="admin-ops__action">${escapeHtml(row.action)}</span>` +
+              `<span class="admin-ops__state" data-ok="${row.ok ? "ok" : "fail"}">${row.ok ? "ok" : escapeHtml(row.code || "fail")}</span>` +
+              `<span class="admin-ops__ref">${escapeHtml(row.ref || "—")}</span>` +
+              "</div>"
+          )
+          .join("") +
+        "</div>";
+    };
+
+    const loadOps = async () => {
+      if (authState !== "authenticated" || !live) return;
+      try {
+        const data = await adminPost({ action: "ops" });
+        if (authState !== "authenticated") return;
+        if (!data || data.ok === false) return;
+        view.ops = data;
+        renderOps();
+      } catch (error) {
+        /* the booking list still works if the log cannot be read */
+      }
+    };
+
     if (archiveList) {
       archiveList.addEventListener("click", async (event) => {
         const button = event.target.closest("[data-delete-archive]");
-        if (!button) return;
+        if (!button || authState !== "authenticated") return;
         const src = button.dataset.deleteArchive;
-        const key = deskKey.get();
-        if (!key) {
-          askForKey("Enter the desk key to delete an archive item.");
-          return;
-        }
-        if (!window.confirm("Delete this archive item?")) return;
+        if (!window.confirm("Delete this archive item? This cannot be undone.")) return;
+        button.disabled = true;
         try {
-          const data = await request(null, { action: "deleteArchive", key, src });
+          const data = await adminPost({ action: "deleteArchive", src });
           if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
           view.archive = view.archive.filter((item) => item.src !== src);
           renderArchive();
           if (archiveStatus) archiveStatus.textContent = "Deleted.";
         } catch (error) {
+          if (error.code === "unauthorized") return;
+          button.disabled = false;
           if (archiveStatus) archiveStatus.textContent = error.message || "Could not delete that item.";
         }
       });
     }
 
     const load = async () => {
-      loadArchive();
+      if (authState === "locked" && !view.booting && !live) {
+        // Preview mode: no endpoint, local data only.
+      }
       if (!live) {
         view.bookings = localStore.read().map(normalise);
+        unlockAdmin();
         setNotice(
           "Preview data from this browser. Add the Apps Script endpoint in assets/js/config.js to read the live sheet.",
           "preview"
@@ -766,57 +954,31 @@
         renderAll();
         return;
       }
-
-      const key = deskKey.get();
-      if (!key) {
-        view.bookings = [];
-        renderAll();
-        askForKey();
+      if (!Auth || !Auth.token()) {
+        if (authState !== "locked") lockAdmin("Enter the desk key to open the desk.");
         return;
       }
-
       try {
-        // POST, so the key never sits in the page URL or browser history.
-        const data = await request(null, { action: "bookings", key });
-        if (!data || data.ok === false) {
-          const message = (data && data.error) || "The sheet did not answer.";
-          if (/admin key/i.test(message)) {
-            deskKey.clear();
-            view.bookings = [];
-            renderAll();
-            askForKey("That key was not accepted. Try again.");
-            return;
-          }
-          throw new Error(message);
-        }
-        hideKeyForm();
+        const data = await adminPost({ action: "bookings" });
+        if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
+        unlockAdmin();
         view.bookings = (data.bookings || []).map(normalise);
         setNotice(`Live from the booking sheet. ${view.bookings.length} rows.`);
         renderAll();
+        loadArchive();
+        loadOps();
       } catch (error) {
-        setNotice(error.message || "Could not read the booking sheet.", "error");
+        if (error.code === "unauthorized") return;
+        if (authState === "authenticated") {
+          setNotice(error.message || "Could not read the booking sheet.", "error");
+        } else if (lockMsg) {
+          lockMsg.textContent = error.message || "Could not read the booking sheet.";
+        }
       }
-    };
-
-    const askForKey = (message) => {
-      if (!keyForm) {
-        setNotice("The desk key is missing. Reload the page and add it.", "error");
-        return;
-      }
-      keyForm.hidden = false;
-      if (lockButton) lockButton.hidden = true;
-      setNotice(message || "Enter the desk key to open the sheet.", message ? "error" : "preview");
-      if (keyInput) keyInput.focus();
-    };
-
-    const hideKeyForm = () => {
-      if (keyForm) keyForm.hidden = true;
-      if (keyInput) keyInput.value = "";
-      if (lockButton) lockButton.hidden = false;
     };
 
     const counts = () => {
-      const now = today();
+      const now = localToday();
       const start = isoDate(now);
       const week = isoDate(addDays(now, 7));
       const month = isoDate(now).slice(0, 7);
@@ -863,7 +1025,7 @@
 
     const renderList = () => {
       if (!listBox) return;
-      const start = isoDate(today());
+      const start = isoDate(localToday());
       const rows = visible();
       const upcoming = rows.filter((booking) => booking.date >= start);
       const past = rows.filter((booking) => booking.date < start).reverse();
@@ -893,7 +1055,7 @@
           row.innerHTML =
             `<div class="admin-row__date">` +
               `<span class="admin-row__day">${prettyDate(booking.date, "short")}</span>` +
-              `<span class="admin-row__time">${booking.time}${booking.guests ? ` · ${escapeHtml(booking.guests)} pax` : ""}</span>` +
+              `<span class="admin-row__time">${escapeHtml(booking.time)}${booking.guests ? ` · ${escapeHtml(booking.guests)} pax` : ""}</span>` +
             `</div>` +
             `<div class="admin-row__who">` +
               `<span class="admin-row__name">${escapeHtml(booking.name)}</span>` +
@@ -903,8 +1065,8 @@
               `<span>${escapeHtml(booking.purpose || "—")}</span>` +
               `${booking.notes ? `<span class="admin-row__notes">${escapeHtml(booking.notes)}</span>` : ""}` +
             `</div>` +
-            `<div class="admin-row__status" data-status="${booking.status}">` +
-              `<span class="admin-row__dot"></span>${booking.status}` +
+            `<div class="admin-row__status" data-status="${escapeHtml(booking.status)}">` +
+              `<span class="admin-row__dot"></span>${escapeHtml(booking.status)}` +
               `<span class="admin-row__ref">${escapeHtml(booking.ref)}</span>` +
             `</div>` +
             `<div class="admin-row__actions">` +
@@ -936,7 +1098,7 @@
       const first = new Date(year, month, 1);
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const offset = (first.getDay() + 6) % 7; // Monday first
-      const start = isoDate(today());
+      const start = isoDate(localToday());
 
       const perDay = {};
       view.bookings.forEach((booking) => {
@@ -983,7 +1145,7 @@
 
     const updateStatus = async (ref, next) => {
       const booking = view.bookings.find((item) => item.ref === ref);
-      if (!booking || view.busy) return;
+      if (!booking || view.busy || authState !== "authenticated") return;
       view.busy = true;
       setStatus(`Saving ${ref}…`);
 
@@ -993,12 +1155,7 @@
 
       try {
         if (live) {
-          const response = await request(null, {
-            action: "status",
-            key: deskKey.get(),
-            ref,
-            status: next
-          });
+          const response = await adminPost({ action: "status", ref, status: next });
           if (!response || response.ok === false) {
             throw new Error((response && response.error) || "The sheet did not answer.");
           }
@@ -1013,8 +1170,10 @@
         setStatus(`${ref} is now ${next}.`, "ok");
       } catch (error) {
         booking.status = previous;
-        renderAll();
-        setStatus(error.message || "Could not save the change.", "error");
+        if (authState === "authenticated") {
+          renderAll();
+          if (error.code !== "unauthorized") setStatus(error.message || "Could not save the change.", "error");
+        }
       } finally {
         view.busy = false;
       }
@@ -1022,18 +1181,14 @@
 
     const removeBooking = async (ref) => {
       const booking = view.bookings.find((item) => item.ref === ref);
-      if (!booking || view.busy) return;
-      if (!window.confirm(`Delete booking ${ref} from the sheet? This cannot be undone.`)) return;
+      if (!booking || view.busy || authState !== "authenticated") return;
+      if (!window.confirm(`Delete booking ${ref} from the sheet? A copy is kept in the Deleted tab.`)) return;
       view.busy = true;
       setStatus(`Deleting ${ref}…`);
 
       try {
         if (live) {
-          const response = await request(null, {
-            action: "deleteBooking",
-            key: deskKey.get(),
-            ref
-          });
+          const response = await adminPost({ action: "deleteBooking", ref });
           if (!response || response.ok === false) {
             throw new Error((response && response.error) || "The sheet did not answer.");
           }
@@ -1043,8 +1198,11 @@
         view.bookings = view.bookings.filter((item) => item.ref !== ref);
         renderAll();
         setStatus(`${ref} was deleted.`, "ok");
+        if (authState === "authenticated") loadOps();
       } catch (error) {
-        setStatus(error.message || "Could not delete that booking.", "error");
+        if (authState === "authenticated") {
+          if (error.code !== "unauthorized") setStatus(error.message || "Could not delete that booking.", "error");
+        }
       } finally {
         view.busy = false;
       }
@@ -1053,7 +1211,7 @@
     if (listBox) {
       listBox.addEventListener("click", (event) => {
         const button = event.target.closest("[data-action]");
-        if (!button) return;
+        if (!button || authState !== "authenticated") return;
         const row = button.closest(".admin-row");
         if (!row) return;
         const action = button.dataset.action;
@@ -1069,7 +1227,7 @@
     if (monthBox) {
       monthBox.addEventListener("click", (event) => {
         const button = event.target.closest("[data-day]");
-        if (!button) return;
+        if (!button || authState !== "authenticated") return;
         view.day = view.day === button.dataset.day ? "" : button.dataset.day;
         renderAll();
       });
@@ -1077,6 +1235,7 @@
 
     if (monthPrev) {
       monthPrev.addEventListener("click", () => {
+        if (authState !== "authenticated") return;
         view.month = new Date(view.month.getFullYear(), view.month.getMonth() - 1, 1);
         renderMonth();
       });
@@ -1084,6 +1243,7 @@
 
     if (monthNext) {
       monthNext.addEventListener("click", () => {
+        if (authState !== "authenticated") return;
         view.month = new Date(view.month.getFullYear(), view.month.getMonth() + 1, 1);
         renderMonth();
       });
@@ -1091,6 +1251,7 @@
 
     if (searchField) {
       searchField.addEventListener("input", () => {
+        if (authState !== "authenticated") return;
         view.query = searchField.value;
         renderList();
       });
@@ -1098,6 +1259,7 @@
 
     filterButtons.forEach((button) => {
       button.addEventListener("click", () => {
+        if (authState !== "authenticated") return;
         view.filter = button.dataset.filter;
         renderFilters();
         renderList();
@@ -1105,8 +1267,56 @@
     });
 
     const refresh = document.getElementById("adminRefresh");
-    if (refresh) refresh.addEventListener("click", load);
+    if (refresh) refresh.addEventListener("click", () => { if (authState === "authenticated") load(); });
 
-    load();
+    if (keyForm) {
+      keyForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!Auth) {
+          if (lockMsg) lockMsg.textContent = "Sign-in is not available on this page.";
+          return;
+        }
+        const value = (keyInput && keyInput.value.trim()) || "";
+        if (!value) return;
+        if (keySubmit) keySubmit.disabled = true;
+        if (lockMsg) lockMsg.textContent = "Checking the desk key…";
+        const result = await Auth.login(value);
+        if (keySubmit) keySubmit.disabled = false;
+        if (!result.ok) {
+          if (keyInput) {
+            keyInput.value = "";
+            keyInput.focus();
+          }
+          if (lockMsg) {
+            lockMsg.textContent = result.code === "network" ? result.error : "Not allowed.";
+          }
+          return;
+        }
+        if (keyInput) keyInput.value = "";
+        if (lockMsg) lockMsg.textContent = "";
+        await load();
+      });
+    }
+
+    if (lockButton) {
+      lockButton.addEventListener("click", async () => {
+        if (Auth) await Auth.logout();
+        lockAdmin("The desk is locked. Enter the key to open it again.");
+      });
+    }
+
+    // Start locked. A token left in this tab is checked with the server
+    // before the dashboard is shown.
+    if (panel) panel.hidden = true;
+    if (lockScreen) lockScreen.hidden = false;
+
+    if (!live) {
+      load();
+    } else if (Auth && Auth.token()) {
+      if (lockMsg) lockMsg.textContent = "Checking your session…";
+      load();
+    } else {
+      lockAdmin();
+    }
   }
 })();

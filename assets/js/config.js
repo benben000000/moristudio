@@ -5,7 +5,8 @@
    the booking desk on this device only.
 
    The admin key is NOT kept here. studio-admin.html asks for
-   it once and keeps it for that browser tab only.
+   it once, swaps it for a short-lived session token, and keeps
+   only that token for the browser tab.
    ========================================================= */
 
 window.MORI_CONFIG = {

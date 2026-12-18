@@ -149,13 +149,29 @@
      Archive filters
      ------------------------------------------------------- */
 
-  const archiveItems = $$(".archive-item");
+  const archiveGrid = document.getElementById("archiveGrid");
+  const archiveRest = document.getElementById("archiveRest");
+  let archiveItems = $$(".archive-item");
+  let archiveExpanded = !archiveRest;
   const filterButtons = $$(".filter");
   const archiveCount = document.getElementById("archiveCount");
   const archiveEmpty = document.getElementById("archiveEmpty");
+  const archiveMore = document.getElementById("archiveMore");
   const contextLabel = document.getElementById("archiveContextLabel");
   const contextText = document.getElementById("archiveContextText");
   const filterKeys = filterButtons.map((button) => button.dataset.filter);
+  const ARCHIVE_PAGE = 12;
+  let archiveShown = ARCHIVE_PAGE;
+  let archiveFilter = "all";
+
+  // The rest of the photos sit in a <template>, so a first visit does not
+  // download them. They move into the grid on "show more" or a filter click.
+  const expandArchive = () => {
+    if (archiveExpanded || !archiveRest || !archiveGrid) return;
+    archiveExpanded = true;
+    archiveGrid.appendChild(archiveRest.content);
+    archiveItems = $$(".archive-item");
+  };
 
   const contextCopy = {
     all: {
@@ -187,12 +203,15 @@
   const applyFilter = (key, options = {}) => {
     if (!archiveItems.length) return;
     const activeKey = filterKeys.includes(key) ? key : "all";
-    let visibleCount = 0;
+    archiveFilter = activeKey;
+    if (activeKey !== "all") expandArchive();
+    if (!options.keepShown) archiveShown = ARCHIVE_PAGE;
 
+    const matched = archiveItems.filter((item) => activeKey === "all" || item.dataset.group === activeKey);
     archiveItems.forEach((item) => {
-      const show = activeKey === "all" || item.dataset.group === activeKey;
+      const index = matched.indexOf(item);
+      const show = index !== -1 && index < archiveShown;
       item.classList.toggle("is-hidden", !show);
-      if (show) visibleCount += 1;
     });
 
     filterButtons.forEach((button) => {
@@ -201,8 +220,24 @@
       button.setAttribute("aria-pressed", String(isActive));
     });
 
+    // The toolbar counts come from the HTML (all 85), not from the loaded page.
+    const activeButton = filterButtons.find((button) => button.dataset.filter === activeKey);
+    const countNode = activeButton ? activeButton.querySelector(".filter__count") : null;
+    const total = countNode ? Number(countNode.textContent) || matched.length : matched.length;
+    let visibleCount = total;
+    if (archiveExpanded) visibleCount = matched.length;
+
     if (archiveCount) {
       archiveCount.textContent = `${visibleCount} photograph${visibleCount === 1 ? "" : "s"} and video${visibleCount === 1 ? "" : "s"}`;
+    }
+
+    const shown = archiveExpanded ? matched.length : archiveItems.length;
+    if (archiveMore) {
+      const remaining = visibleCount - Math.min(archiveShown, shown);
+      archiveMore.hidden = remaining <= 0;
+      archiveMore.textContent = remaining > 0
+        ? `show ${Math.min(ARCHIVE_PAGE, remaining)} more of ${visibleCount} ↓`
+        : "";
     }
 
     if (archiveEmpty) {
@@ -220,6 +255,23 @@
       const base = window.location.pathname + window.location.search;
       const nextUrl = activeKey === "all" ? base : `${base}#${activeKey}`;
       window.history.replaceState(null, "", nextUrl);
+    }
+  };
+
+  if (archiveMore) {
+    archiveMore.addEventListener("click", () => {
+      expandArchive();
+      archiveShown += ARCHIVE_PAGE;
+      applyFilter(archiveFilter, { keepShown: true });
+    });
+  }
+
+  // content.js calls this after it adds photos from the sheet.
+  window.MoriArchive = {
+    reload() {
+      expandArchive();
+      archiveItems = $$(".archive-item");
+      applyFilter(archiveFilter, { keepShown: true });
     }
   };
 
@@ -275,7 +327,7 @@
     if (!image || !image.getAttribute("src")) return;
 
     frame.setAttribute("data-lightbox", "");
-    frame.dataset.full = image.getAttribute("src");
+    frame.dataset.full = image.dataset.full || image.getAttribute("src");
     frame.classList.add("is-zoomable");
 
     const captionElement = frame.closest("figure")
@@ -525,6 +577,8 @@
     $$("video.archive-video").forEach((video) => {
       if (video.dataset.watched) return;
       video.dataset.watched = "1";
+      // With reduced motion, videos wait for a click instead of playing by themselves.
+      if (reduceMotion) return;
       if (videoObserver) videoObserver.observe(video);
       else playVideo(video);
     });

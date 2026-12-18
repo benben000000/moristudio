@@ -11,46 +11,23 @@
   const MF = window.MoriFeatured;
   const CONFIG = window.MORI_CONFIG || {};
   const endpoint = String(CONFIG.endpoint || "");
-  const KEY_STORE = "mori.deskKey.v1";
+  const Auth = window.MoriAuth || null;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
-  /* -------------------------------------------------------
-     Desk key (kept for this browser tab, shared with the site editor)
-     ------------------------------------------------------- */
-
-  const keyStore = {
-    get() {
-      try {
-        return window.sessionStorage.getItem(KEY_STORE) || "";
-      } catch (error) {
-        return "";
-      }
-    },
-    set(value) {
-      try {
-        window.sessionStorage.setItem(KEY_STORE, value);
-      } catch (error) {
-        /* private mode */
-      }
-    },
-    clear() {
-      try {
-        window.sessionStorage.removeItem(KEY_STORE);
-      } catch (error) {
-        /* nothing to clear */
-      }
-    }
-  };
-
   const api = async (params, payload) => {
     if (!endpoint) return null;
     if (payload) {
+      // Signed-in writes carry the short-lived session token and a client id.
+      const body = Object.assign(
+        { cid: Auth ? Auth.cid() : "", token: Auth ? Auth.token() : "" },
+        payload
+      );
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
         redirect: "follow"
       });
       if (!response.ok) throw new Error(`The sheet answered ${response.status}.`);
@@ -61,16 +38,6 @@
     const response = await fetch(url.toString(), { redirect: "follow", cache: "no-store" });
     if (!response.ok) throw new Error(`The sheet answered ${response.status}.`);
     return response.json();
-  };
-
-  const checkKey = async (key) => {
-    if (!endpoint) return false;
-    try {
-      const data = await api({ action: "check", key });
-      return Boolean(data && data.ok);
-    } catch (error) {
-      return false;
-    }
   };
 
   /* -------------------------------------------------------
@@ -164,7 +131,7 @@
   const deleteFiles = async (ids) => {
     if (!ids.length) return;
     try {
-      await api(null, { action: "deleteMedia", key: keyStore.get(), ids });
+      await api(null, { action: "deleteMedia", ids });
     } catch (error) {
       /* The post is saved. A leftover file is not worth an error. */
     }
@@ -873,11 +840,11 @@
 
       const data = await api(null, {
         action: "upload",
-        key: keyStore.get(),
         name: upload.name,
         mime: upload.mime,
         data: upload.data
       });
+      if (relock(data)) return;
       if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
 
       if (targetId) {
@@ -947,7 +914,8 @@
       if (savedChunks > nextChunks) {
         blankChunks(nextChunks, savedChunks).forEach((item) => items.push(item));
       }
-      const data = await api(null, { action: "saveContent", key: keyStore.get(), items });
+      const data = await api(null, { action: "saveContent", items });
+      if (relock(data)) return;
       if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
       const nextIds = mediaIdsOf(post.els);
       const oldIds = savedIds.filter((id) => nextIds.indexOf(id) === -1);
@@ -983,7 +951,8 @@
           value: JSON.stringify({ v: 1, off: true, updated: new Date().toISOString() })
         }
       ].concat(blankChunks(0, savedChunks));
-      const data = await api(null, { action: "saveContent", key: keyStore.get(), items });
+      const data = await api(null, { action: "saveContent", items });
+      if (relock(data)) return;
       if (!data || data.ok === false) throw new Error((data && data.error) || "The sheet did not answer.");
       await deleteFiles(savedIds);
       savedIds = [];
@@ -1045,7 +1014,7 @@
           }
         ].concat(blankChunks(0, savedChunks));
         try {
-          await api(null, { action: "saveContent", key: keyStore.get(), items });
+          await api(null, { action: "saveContent", items });
           await deleteFiles(savedIds);
           expiredNote = true;
         } catch (error) {
@@ -1091,19 +1060,32 @@
     render();
   };
 
+  /* -------------------------------------------------------
+     Lock again when the server rejects the session token
+     ------------------------------------------------------- */
+
+  const relock = (data) => {
+    if (!Auth || !Auth.isUnauthorized(data)) return false;
+    Auth.clear();
+    lock.hidden = false;
+    body.hidden = true;
+    lockMsg.textContent = "Your session ended. Enter the desk key to open it again.";
+    if (keyInput) keyInput.focus();
+    return true;
+  };
+
   lockForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const value = (keyInput.value || "").trim();
-    if (!value) return;
-    lockMsg.textContent = "Checking the key…";
-    keyStore.set(value);
-    if (await checkKey(value)) {
+    if (!value || !Auth) return;
+    lockMsg.textContent = "Checking the desk key…";
+    const result = await Auth.login(value);
+    if (result.ok) {
       keyInput.value = "";
       lockMsg.textContent = "";
       openEditor();
     } else {
-      keyStore.clear();
-      lockMsg.textContent = "That key was not accepted. Try again.";
+      lockMsg.textContent = result.code === "network" ? result.error : "Not allowed.";
     }
   });
 
@@ -1114,8 +1096,8 @@
       lockMsg.textContent = "Add the sheet endpoint in assets/js/config.js first.";
       return;
     }
-    const key = keyStore.get();
-    if (key && (await checkKey(key))) {
+    // The server checks the session token on the first load or save.
+    if (Auth && Auth.token()) {
       openEditor();
       return;
     }

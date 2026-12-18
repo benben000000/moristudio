@@ -1163,3 +1163,116 @@
     transform: scaleX(1);
   }
 }
+
+/* ---------- booking form: notice, errors, spam trap ---------- */
+
+.booking__trap {
+  position: absolute !important;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.booking__field-error {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  color: #7a2f1a;
+}
+
+.booking__field [aria-invalid="true"] {
+  border-bottom-color: #7a2f1a;
+}
+
+.booking__privacy {
+  margin-top: 10px;
+  max-width: 52ch;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.booking__privacy summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 0;
+}
+
+.booking__privacy summary:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.booking__privacy p {
+  margin-top: 6px;
+}
+
+.booking__privacy a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- locked desk ---------- */
+
+.admin-lock {
+  max-width: 760px;
+}
+
+.admin-lock[hidden],
+#adminPanel[hidden] {
+  display: none;
+}
+
+.admin-lock .admin-key {
+  margin-top: 24px;
+}
+
+.admin-status[data-tone="error"] {
+  color: #7a2f1a;
+}
+
+/* ---------- ops log ---------- */
+
+.admin-ops__rows {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-ops__row {
+  display: grid;
+  grid-template-columns: 150px 1fr 110px 110px;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.admin-ops__time,
+.admin-ops__ref {
+  color: var(--muted);
+}
+
+.admin-ops__state[data-ok="fail"] {
+  color: #7a2f1a;
+}
+
+.admin-alert {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-left: 2px solid #7a2f1a;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #7a2f1a;
+}
+
+@media (max-width: 640px) {
+  .admin-ops__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
