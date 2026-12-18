@@ -639,9 +639,19 @@
   color: var(--ink);
 }
 
+.admin-key input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 .admin-key input:focus {
   outline: none;
   border-bottom-color: var(--ink);
+}
+
+.admin-key input:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .admin-stats {

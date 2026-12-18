@@ -108,16 +108,46 @@
     const id = driveId(src);
     if (!live || !id) {
       video.src = src;
-      return;
+      return Promise.resolve();
     }
     video.dataset.stream = id;
-    blobLink(id)
+    return blobLink(id)
       .then((link) => {
         if (video.dataset.stream === id) video.src = link;
       })
       .catch(() => {
         /* Leave the frame empty if the clip does not load. */
       });
+  };
+
+  // A Drive clip is a large download, so it waits for a click or Enter.
+  const armVideo = (video, src) => {
+    video.removeAttribute("src");
+    video.preload = "none";
+    video.controls = false;
+    video.tabIndex = 0;
+    video.setAttribute("role", "button");
+    if (!video.getAttribute("aria-label")) video.setAttribute("aria-label", "Play video");
+    video.dataset.pendingSrc = src;
+    const play = () => {
+      if (!video.dataset.pendingSrc) return;
+      const pending = video.dataset.pendingSrc;
+      delete video.dataset.pendingSrc;
+      video.removeAttribute("role");
+      video.removeAttribute("tabindex");
+      setVideoSrc(video, pending).then(() => {
+        video.controls = true;
+        const attempt = video.play();
+        if (attempt && typeof attempt.catch === "function") attempt.catch(() => {});
+      });
+    };
+    video.addEventListener("click", play);
+    video.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        play();
+      }
+    });
   };
 
   const mediaOf = (holder) =>
@@ -128,12 +158,16 @@
   const buildVideo = (src, className, photoKey) => {
     const video = document.createElement("video");
     video.className = [className || "", "archive-video"].join(" ").trim();
-    setVideoSrc(video, src);
     video.muted = true;
     video.loop = true;
-    video.preload = "metadata";
+    video.preload = "none";
     video.setAttribute("playsinline", "");
     if (photoKey) video.dataset.photo = photoKey;
+    if (live && driveId(src)) armVideo(video, src);
+    else {
+      video.src = src;
+      video.controls = true;
+    }
     return video;
   };
 
@@ -170,8 +204,14 @@
       return;
     }
 
-    if (isVideo) setVideoSrc(media, src);
-    else media.src = src;
+    if (isVideo) {
+      if (live && driveId(src)) armVideo(media, src);
+      else {
+        media.preload = "none";
+        media.controls = true;
+        setVideoSrc(media, src);
+      }
+    } else media.src = src;
     if (!isVideo) {
       if (picture) $$("source", picture).forEach((source) => source.remove());
       media.removeAttribute("srcset");
@@ -232,7 +272,7 @@
         (video
           ? `<div class="print__frame">` +
             `<video class="archive-video" muted loop playsinline` +
-            ` preload="metadata" aria-label="Video: ${escapeHtml(label)}"></video></div>`
+            ` preload="none" aria-label="Video: ${escapeHtml(label)}"></video></div>`
           : `<button class="print__frame is-zoomable" type="button" data-lightbox aria-haspopup="dialog"` +
             ` data-full="${escapeHtml(src)}" data-caption="${escapeHtml(label)}"` +
             ` data-meta="Recently added / ${String(index + 1).padStart(3, "0")}"` +
@@ -243,7 +283,13 @@
         `<span class="cap-right">${escapeHtml(item.created || "")}</span></figcaption>`;
 
       const clip = figure.querySelector("video");
-      if (clip) setVideoSrc(clip, src);
+      if (clip) {
+        if (live && driveId(src)) armVideo(clip, src);
+        else {
+          clip.controls = true;
+          clip.src = src;
+        }
+      }
 
       grid.insertBefore(figure, grid.firstChild);
     });
