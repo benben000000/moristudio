@@ -305,8 +305,7 @@
         button.type = "button";
         button.className = "booking__day";
         button.dataset.day = day;
-        button.setAttribute("role", "option");
-        button.setAttribute("aria-selected", String(selected));
+        button.setAttribute("aria-pressed", String(selected));
         const spoken =
           `${WEEKDAY_LONG[cursor.getDay()]} ${cursor.getDate()} ${MONTH[cursor.getMonth()]} ${cursor.getFullYear()}, ` +
           `${closed ? "closed" : full ? "full" : `${free.length} times open`}`;
@@ -347,6 +346,7 @@
         button.disabled = taken || past || closed;
         const state = closed ? "closed" : taken ? "taken" : past ? "past" : "open";
         button.dataset.state = state;
+        button.setAttribute("aria-label", `${timeRange(slot)}, ${state}`);
         button.setAttribute("aria-pressed", String(view.time === slot));
         button.classList.toggle("is-selected", view.time === slot);
         button.innerHTML =
@@ -620,6 +620,8 @@
         view.date = button.dataset.day;
         view.time = "";
         render();
+        const selectedDay = daysBox.querySelector('.booking__day[aria-pressed="true"]');
+        if (selectedDay) selectedDay.focus({ preventScroll: true });
         emitBooking("day", { date: view.date });
       });
     }
@@ -630,6 +632,8 @@
         if (!button || button.disabled) return;
         view.time = button.dataset.time;
         renderSlots();
+        const selectedSlot = slotsBox.querySelector('.booking__slot[aria-pressed="true"]');
+        if (selectedSlot) selectedSlot.focus({ preventScroll: true });
         updateSummary();
         setStatus("");
         emitBooking("time", { date: view.date, time: view.time });
@@ -652,13 +656,19 @@
     }
 
     if (againButton) {
-      againButton.addEventListener("click", () => {
+      againButton.addEventListener("click", async () => {
         if (confirmPanel) confirmPanel.hidden = true;
         form.hidden = false;
         view.date = isoDate(addDays(today(), 1));
         view.time = "";
         render();
-        loadWindow();
+        await loadWindow();
+        const selectedDay = daysBox && daysBox.querySelector('.booking__day[aria-pressed="true"]');
+        if (selectedDay) selectedDay.focus({ preventScroll: true });
+        else {
+          const nameField = form.elements.name;
+          if (nameField) nameField.focus({ preventScroll: true });
+        }
         emitBooking("again");
       });
     }
@@ -798,7 +808,7 @@
       if (notice) notice.textContent = "";
     };
 
-    const lockAdmin = (message) => {
+    const lockAdmin = (message, shouldFocus = true) => {
       authState = "locked";
       view.bookings = [];
       view.archive = [];
@@ -813,7 +823,7 @@
       if (keyInput) keyInput.value = "";
       if (lockMsg) lockMsg.textContent = message || "";
       if (keyForm) keyForm.hidden = false;
-      if (keyInput) keyInput.focus();
+      if (shouldFocus && keyInput) keyInput.focus();
     };
 
     const unlockAdmin = () => {
@@ -1295,6 +1305,8 @@
         if (keyInput) keyInput.value = "";
         if (lockMsg) lockMsg.textContent = "";
         await load();
+        const panelTitle = document.getElementById("adminPanelTitle");
+        if (panel && !panel.hidden && panelTitle) panelTitle.focus({ preventScroll: true });
       });
     }
 
@@ -1316,7 +1328,7 @@
       if (lockMsg) lockMsg.textContent = "Checking your session…";
       load();
     } else {
-      lockAdmin();
+      lockAdmin("", false);
     }
   }
 })();

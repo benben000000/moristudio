@@ -479,18 +479,18 @@
             </div>
           </div>
 
-          <div class="booking__days" id="bookingDays" role="listbox" aria-label="Choose a day"></div>
+          <div class="booking__days" id="bookingDays" role="group" aria-label="Choose a day"></div>
 
           <div class="booking__rail booking__rail--time">
             <p class="label">(b) Choose a time</p>
             <p class="label label--muted">two hours</p>
           </div>
 
-          <div class="booking__slots" id="bookingSlots" aria-label="Choose a time"></div>
+          <div class="booking__slots" id="bookingSlots" role="group" aria-label="Choose a time"></div>
         </div>
 
         <div class="booking__panel booking__panel--form reveal reveal-delay-1">
-          <form class="booking__form" id="bookingForm" novalidate>
+          <form class="booking__form" id="bookingForm" aria-label="Booking request" novalidate>
             <input type="hidden" name="date" value="">
             <input type="hidden" name="time" value="">
             <div class="booking__trap" aria-hidden="true">
@@ -501,15 +501,15 @@
             <div class="booking__fields">
               <div class="booking__field">
                 <label for="bookingName">name</label>
-                <input id="bookingName" name="name" type="text" autocomplete="name" placeholder="Your name">
+                <input id="bookingName" name="name" type="text" autocomplete="name" placeholder="Your name" aria-required="true">
               </div>
               <div class="booking__field">
                 <label for="bookingEmail">email</label>
-                <input id="bookingEmail" name="email" type="email" autocomplete="email" placeholder="you@email.com">
+                <input id="bookingEmail" name="email" type="email" autocomplete="email" placeholder="you@email.com" aria-required="true">
               </div>
               <div class="booking__field">
                 <label for="bookingPhone">mobile</label>
-                <input id="bookingPhone" name="phone" type="tel" autocomplete="tel" placeholder="09xx xxx xxxx">
+                <input id="bookingPhone" name="phone" type="tel" autocomplete="tel" placeholder="09xx xxx xxxx" aria-required="true">
               </div>
               <div class="booking__field booking__field--select">
                 <label for="bookingPurpose">what for</label>
@@ -533,7 +533,7 @@
             </div>
 
             <div class="booking__send">
-              <p class="booking__summary" id="bookingSummary">choose a day</p>
+              <p class="booking__summary" id="bookingSummary" aria-live="polite">choose a day</p>
               <button class="booking__submit" type="submit" id="bookingSubmit">reserve this slot <span class="arrow">&rarr;</span></button>
             </div>
 
@@ -545,8 +545,8 @@
             <p class="booking__fine">A request holds nothing yet. We reply to confirm the room, usually within a day. No payment is taken here.</p>
           </form>
 
-          <div class="booking__confirm" id="bookingConfirm" tabindex="-1" hidden>
-            <p class="label label--muted">Request received</p>
+          <div class="booking__confirm" id="bookingConfirm" tabindex="-1" role="group" aria-labelledby="bookingConfirmTitle" aria-describedby="bookingConfirmCopy" hidden>
+            <p class="label label--muted" id="bookingConfirmTitle">Request received</p>
             <p class="booking__ref" id="bookingRef">MS-0000</p>
             <p class="body-copy" id="bookingConfirmCopy"></p>
             <p class="body-copy">We will write back to confirm the room. If you need to change anything, reply to that email and quote the reference above.</p>
@@ -671,17 +671,18 @@
         <button type="button" id="lightboxNext" aria-label="Next photograph">next</button>
       </div>
       <p class="lightbox__caption" id="lightboxCaption"></p>
-      <a class="lightbox__original" id="lightboxOriginal" href="" target="_blank" rel="noopener">full size &nearr;</a>
+      <a class="lightbox__original" id="lightboxOriginal" href="" target="_blank" rel="noopener">full size <span class="arrow" aria-hidden="true">&nearr;</span></a>
     </div>
+    <p class="visually-hidden" id="lightboxStatus" role="status" aria-live="polite"></p>
   </dialog>
 
   <script src="assets/js/config.js?v=ecb52358b1"></script>
   <script src="assets/js/auth.js?v=f9332fbdfe"></script>
   <script src="assets/js/bird.js?v=097cebb663"></script>
   <script src="assets/js/featured.js?v=86442553d4"></script>
-  <script src="assets/js/content.js?v=84b47c26ca"></script>
-  <script src="assets/js/site.js?v=9cd519137a"></script>
-  <script src="assets/js/booking.js?v=9a31707fca"></script>
+  <script src="assets/js/content.js?v=a0138e17da"></script>
+  <script src="assets/js/site.js?v=3e3cf75127"></script>
+  <script src="assets/js/booking.js?v=4a03fd7a16"></script>
   <script src="assets/js/analytics.js?v=710b777838"></script>
 </body>
 </html>

@@ -95,14 +95,14 @@
     <div class="archive-toolbar" id="archiveToolbar">
       <div class="archive-toolbar__inner">
         <div class="filters" role="group" aria-label="Filter the archive">
-          <button class="filter is-active" type="button" data-filter="all" aria-pressed="true" title="All photographs and videos">all <span class="filter__count">85</span></button>
-          <button class="filter" type="button" data-filter="dear" aria-pressed="false" title="Dear, 2027">Dear, 2027 <span class="filter__count">25</span></button>
-          <button class="filter" type="button" data-filter="invite" aria-pressed="false" title="The invitation">The invitation <span class="filter__count">6</span></button>
-          <button class="filter" type="button" data-filter="chapter" aria-pressed="false" title="A new chapter">A new chapter <span class="filter__count">10</span></button>
-          <button class="filter" type="button" data-filter="making" aria-pressed="false" title="The making">The making <span class="filter__count">42</span></button>
-          <button class="filter" type="button" data-filter="mark" aria-pressed="false" title="The mark">The mark <span class="filter__count">2</span></button>
+          <button class="filter is-active" type="button" data-filter="all" aria-pressed="true" title="All photographs and videos">all <span class="filter__count">85</span><span class="visually-hidden"> photographs and videos</span></button>
+          <button class="filter" type="button" data-filter="dear" aria-pressed="false" title="Dear, 2027">Dear, 2027 <span class="filter__count">25</span><span class="visually-hidden"> photographs and videos</span></button>
+          <button class="filter" type="button" data-filter="invite" aria-pressed="false" title="The invitation">The invitation <span class="filter__count">6</span><span class="visually-hidden"> photographs and videos</span></button>
+          <button class="filter" type="button" data-filter="chapter" aria-pressed="false" title="A new chapter">A new chapter <span class="filter__count">10</span><span class="visually-hidden"> photographs and videos</span></button>
+          <button class="filter" type="button" data-filter="making" aria-pressed="false" title="The making">The making <span class="filter__count">42</span><span class="visually-hidden"> photographs and videos</span></button>
+          <button class="filter" type="button" data-filter="mark" aria-pressed="false" title="The mark">The mark <span class="filter__count">2</span><span class="visually-hidden"> photographs and videos</span></button>
         </div>
-        <p class="archive-count" id="archiveCount">85 photographs and videos</p>
+        <p class="archive-count" id="archiveCount" aria-live="polite">85 photographs and videos</p>
       </div>
     </div>
 
@@ -884,7 +884,7 @@
         </figure>
       </template>
 
-      <button class="archive-more" type="button" id="archiveMore" hidden>show more &darr;</button>
+      <button class="archive-more" type="button" id="archiveMore" hidden>show more <span aria-hidden="true">&darr;</span></button>
 
       <p class="archive-empty" id="archiveEmpty">There are no photographs in this chapter yet.</p>
 
@@ -942,14 +942,15 @@
         <button type="button" id="lightboxNext" aria-label="Next photograph">next</button>
       </div>
       <p class="lightbox__caption" id="lightboxCaption"></p>
-      <a class="lightbox__original" id="lightboxOriginal" href="" target="_blank" rel="noopener">full size &nearr;</a>
+      <a class="lightbox__original" id="lightboxOriginal" href="" target="_blank" rel="noopener">full size <span class="arrow" aria-hidden="true">&nearr;</span></a>
     </div>
+    <p class="visually-hidden" id="lightboxStatus" role="status" aria-live="polite"></p>
   </dialog>
 
   <script src="assets/js/config.js?v=ecb52358b1"></script>
   <script src="assets/js/auth.js?v=f9332fbdfe"></script>
-  <script src="assets/js/content.js?v=84b47c26ca"></script>
-  <script src="assets/js/site.js?v=9cd519137a"></script>
+  <script src="assets/js/content.js?v=a0138e17da"></script>
+  <script src="assets/js/site.js?v=3e3cf75127"></script>
   <script src="assets/js/bird.js?v=097cebb663"></script>
   <script src="assets/js/analytics.js?v=710b777838"></script>
 </body>

@@ -235,8 +235,8 @@
     if (archiveMore) {
       const remaining = visibleCount - Math.min(archiveShown, shown);
       archiveMore.hidden = remaining <= 0;
-      archiveMore.textContent = remaining > 0
-        ? `show ${Math.min(ARCHIVE_PAGE, remaining)} more of ${visibleCount} ↓`
+      archiveMore.innerHTML = remaining > 0
+        ? `show ${Math.min(ARCHIVE_PAGE, remaining)} more of ${visibleCount} <span aria-hidden="true">↓</span>`
         : "";
     }
 
@@ -260,9 +260,17 @@
 
   if (archiveMore) {
     archiveMore.addEventListener("click", () => {
+      const beforeShown = archiveShown;
       expandArchive();
       archiveShown += ARCHIVE_PAGE;
       applyFilter(archiveFilter, { keepShown: true });
+      if (archiveMore.hidden) {
+        // The button is gone at the end; move focus to the first new item.
+        const items = $$(".archive-item:not(.is-hidden)");
+        const item = items[Math.min(beforeShown, items.length - 1)];
+        const nextFrame = item ? $(".print__frame[data-lightbox], video.archive-video", item) : null;
+        if (nextFrame && typeof nextFrame.focus === "function") nextFrame.focus();
+      }
     });
   }
 
@@ -271,6 +279,15 @@
     reload() {
       expandArchive();
       archiveItems = $$(".archive-item");
+      filterButtons.forEach((button) => {
+        const key = button.dataset.filter;
+        const count =
+          key === "all"
+            ? archiveItems.length
+            : archiveItems.filter((item) => item.dataset.group === key).length;
+        const node = button.querySelector(".filter__count");
+        if (node) node.textContent = String(count);
+      });
       applyFilter(archiveFilter, { keepShown: true });
     }
   };
@@ -315,6 +332,18 @@
   const lightboxPrev = document.getElementById("lightboxPrev");
   const lightboxNext = document.getElementById("lightboxNext");
   const lightboxClose = dialog ? $("[data-lightbox-close]", dialog) : null;
+  const lightboxStatus = document.getElementById("lightboxStatus");
+
+  // Archive buttons carry a short label; add the photo description to it so
+  // screen reader users hear what is in the photograph before opening it.
+  $$("[data-lightbox]").forEach((frame) => {
+    const image = $("img", frame);
+    const alt = image ? (image.alt || "").trim() : "";
+    const label = (frame.getAttribute("aria-label") || "").trim();
+    if (alt && label && label.indexOf(alt) === -1) {
+      frame.setAttribute("aria-label", `${label}. ${alt}`);
+    }
+  });
 
   // Make the editorial prints on the home page viewable too.
   $$(".print__frame").forEach((frame) => {
@@ -389,8 +418,14 @@
       const img = $("img", opener);
       lightboxImage.alt = img ? img.alt : "";
 
-      if (lightboxMeta) lightboxMeta.textContent = getMeta(opener);
-      if (lightboxCaption) lightboxCaption.textContent = getCaption(opener);
+      const metaText = getMeta(opener);
+      const captionText = getCaption(opener);
+      if (lightboxMeta) lightboxMeta.textContent = metaText;
+      if (lightboxCaption) lightboxCaption.textContent = captionText;
+      if (lightboxStatus) {
+        const spokenCaption = captionText.replace(/\.+$/, "");
+        lightboxStatus.textContent = [metaText, spokenCaption, lightboxImage.alt].filter(Boolean).join(". ");
+      }
       if (lightboxOriginal) {
         lightboxOriginal.href = src;
         lightboxOriginal.hidden = !src;
@@ -503,6 +538,7 @@
       lightboxImage.classList.remove("is-loaded");
       lightboxImage.src = BLANK_PIXEL;
       lightboxImage.alt = "";
+      if (lightboxStatus) lightboxStatus.textContent = "";
       currentIndex = -1;
       if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === "function") {
         lastFocus.focus({ preventScroll: true });

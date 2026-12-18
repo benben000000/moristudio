@@ -294,15 +294,7 @@
       grid.insertBefore(figure, grid.firstChild);
     });
 
-    const all = $('[data-filter="all"] .filter__count');
-    if (all) {
-      const total = $$(".archive-item").length;
-      all.textContent = String(total);
-      const counter = document.getElementById("archiveCount");
-      if (counter) counter.textContent = `${total} photograph${total === 1 ? "" : "s"} and video${total === 1 ? "" : "s"}`;
-    }
-
-    // Let the archive page show the new items (with its page limit).
+    // Let the archive page show the new items and fix its counts.
     if (window.MoriArchive && typeof window.MoriArchive.reload === "function") {
       window.MoriArchive.reload();
     }
