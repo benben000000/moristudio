@@ -558,7 +558,20 @@
 }
 
 .admin-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
   background: var(--paper);
+}
+
+.admin-body > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.admin-body > .site-footer {
+  flex-shrink: 0;
 }
 
 .admin {
