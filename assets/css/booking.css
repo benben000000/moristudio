@@ -667,6 +667,45 @@
   outline-offset: 2px;
 }
 
+.admin-keychange {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 18px 22px;
+}
+
+.admin-keychange__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-keychange__field input {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.admin-keychange .text-link {
+  align-self: end;
+  padding-bottom: 8px;
+}
+
+.admin-keychange + .admin-source {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .admin-keychange {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .admin-keychange .text-link {
+    justify-self: start;
+    padding-bottom: 0;
+  }
+}
+
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

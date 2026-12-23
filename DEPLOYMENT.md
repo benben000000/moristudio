@@ -28,7 +28,9 @@ this remediation.
    `ops`, `saveContent` via POST, public `/content` GET).
 2. In the Apps Script editor, run `generateAdminKey` (rotates the key), copy
    the new `msk_...` value, then **Deploy → Manage deployments → Edit → New
-   version → Deploy**.
+   version → Deploy**. After that, the desk key can also be changed from the
+   admin desk: **Security → Change the desk key** (8 to 128 characters; this
+   ends every old session).
 3. Make `runDailyMaintenance` daily trigger and run `authorize` once if Drive
    permission is missing.
 4. Test the production endpoint with a safe request:

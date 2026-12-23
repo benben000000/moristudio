@@ -62,6 +62,8 @@ class MockDesk:
 
     def __init__(self):
         self.requests: list[dict] = []
+        self.key = TEST_KEY
+        self.token = TOKEN
         self.reject_token = False
         self.book_mode = "ok"          # ok | fail | timeout | taken | slow
         self.book_ref = "MS-TEST1"
@@ -101,8 +103,8 @@ class MockDesk:
             reply({"ok": True, "saved": 0})
             return
         if action == "login":
-            if body and body.get("key") == TEST_KEY:
-                reply({"ok": True, "token": TOKEN})
+            if body and body.get("key") == self.key:
+                reply({"ok": True, "token": self.token})
             else:
                 reply({"ok": False, "code": "unauthorized", "error": "Not allowed."})
             return
@@ -111,11 +113,25 @@ class MockDesk:
             return
 
         admin_actions = {"bookings", "status", "deleteBooking", "ops", "analytics", "saveContent",
-                         "upload", "deleteMedia", "deleteArchive", "purgeOld"}
+                         "upload", "deleteMedia", "deleteArchive", "purgeOld", "changeKey"}
         if action in admin_actions:
             token = (body or {}).get("token", "")
-            if self.reject_token or token != TOKEN:
+            if self.reject_token or token != self.token:
                 reply({"ok": False, "code": "unauthorized", "error": "Not allowed."})
+                return
+            if action == "changeKey":
+                current = str((body or {}).get("current", "")).strip()
+                nxt = str((body or {}).get("next", "")).strip()
+                if current != self.key:
+                    reply({"ok": False, "code": "invalid", "error": "The current desk key is not correct."})
+                elif len(nxt) < 8:
+                    reply({"ok": False, "code": "invalid", "error": "The new desk key must be 8 to 128 characters."})
+                elif nxt == self.key:
+                    reply({"ok": False, "code": "invalid", "error": "The new desk key must be different from the current one."})
+                else:
+                    self.key = nxt
+                    self.token = "b" * 48
+                    reply({"ok": True, "token": self.token})
                 return
             if action == "bookings":
                 reply({"ok": True, "bookings": [{
@@ -373,6 +389,37 @@ def main() -> int:
             page.reload(wait_until="load")
             page.wait_for_selector("#adminPanel:not([hidden])", timeout=5000)
             check(page.locator("#adminLock").is_hidden(), "reload keeps the desk open while the session is valid")
+
+            # Change the desk key from the dashboard.
+            page.fill("#adminCurrentKey", "wrong-current-key")
+            page.fill("#adminNewKey", "my new desk password")
+            page.fill("#adminConfirmKey", "my new desk password")
+            page.click("#adminKeyChangeSubmit")
+            page.wait_for_timeout(400)
+            check("not correct" in page.locator("#adminKeyChangeMsg").inner_text().lower(),
+                  "change key refuses a wrong current key")
+            page.fill("#adminCurrentKey", TEST_KEY)
+            page.fill("#adminNewKey", "my new desk password")
+            page.fill("#adminConfirmKey", "a different password")
+            page.click("#adminKeyChangeSubmit")
+            page.wait_for_timeout(300)
+            check("not the same" in page.locator("#adminKeyChangeMsg").inner_text().lower(),
+                  "change key refuses two different new keys")
+            page.fill("#adminCurrentKey", TEST_KEY)
+            page.fill("#adminNewKey", "my new desk password")
+            page.fill("#adminConfirmKey", "my new desk password")
+            page.click("#adminKeyChangeSubmit")
+            page.wait_for_timeout(500)
+            check("changed" in page.locator("#adminKeyChangeMsg").inner_text().lower(),
+                  "desk key change is confirmed")
+            check(page.locator("#adminPanel").is_visible(), "desk stays open after the key change")
+            changed_token = page.evaluate("() => sessionStorage.getItem('mori.deskSession.v1')")
+            check(changed_token == "b" * 48, "browser keeps the new session token")
+            check(page.evaluate("() => document.getElementById('adminCurrentKey').value") == "",
+                  "key fields are cleared after the change")
+            check(page.locator("#adminOpsList").inner_text().strip() != "", "dashboard still loads after the key change")
+            desk.key = TEST_KEY
+            desk.token = TOKEN
 
             # Log out.
             page.click("#adminLockButton")

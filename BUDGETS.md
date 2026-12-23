@@ -86,7 +86,7 @@ On the legacy plan (100 GB), the same traffic is well inside the allowance.
 | Trigger run time | 90 min per day | one daily `runDailyMaintenance` |
 | URL Fetch calls | 20,000 per day | none on the booking path |
 | Email recipients | 100 per day | the desk does not send email from Apps Script |
-| Properties read/write | 50,000 per day | only login checks read `ADMIN_KEY` |
+| Properties read/write | 50,000 per day | login checks read `ADMIN_KEY`; a key change writes it once |
 | Cache | 100 KB per key, 6 h max | rate-limit counters and 1 h sessions |
 | Simultaneous executions | 30 per user | LockService serialises writes |
 

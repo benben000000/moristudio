@@ -737,6 +737,12 @@
     const keyForm = document.getElementById("adminKeyForm");
     const keyInput = document.getElementById("adminKeyInput");
     const keySubmit = document.getElementById("adminKeySubmit");
+    const keyChangeForm = document.getElementById("adminKeyChangeForm");
+    const currentKeyInput = document.getElementById("adminCurrentKey");
+    const newKeyInput = document.getElementById("adminNewKey");
+    const confirmKeyInput = document.getElementById("adminConfirmKey");
+    const keyChangeSubmit = document.getElementById("adminKeyChangeSubmit");
+    const keyChangeMsg = document.getElementById("adminKeyChangeMsg");
     const lockMsg = document.getElementById("adminLockMsg");
     const lockButton = document.getElementById("adminLockButton");
     const archiveList = document.getElementById("archiveList");
@@ -806,6 +812,18 @@
       if (statusBox) statusBox.textContent = "";
       if (archiveStatus) archiveStatus.textContent = "";
       if (notice) notice.textContent = "";
+      if (keyChangeForm) keyChangeForm.reset();
+      if (keyChangeMsg) {
+        keyChangeMsg.textContent = "";
+        keyChangeMsg.removeAttribute("data-tone");
+      }
+    };
+
+    const setKeyChangeMsg = (text, tone = "") => {
+      if (!keyChangeMsg) return;
+      keyChangeMsg.textContent = text;
+      if (tone) keyChangeMsg.dataset.tone = tone;
+      else keyChangeMsg.removeAttribute("data-tone");
     };
 
     const lockAdmin = (message, shouldFocus = true) => {
@@ -1307,6 +1325,45 @@
         await load();
         const panelTitle = document.getElementById("adminPanelTitle");
         if (panel && !panel.hidden && panelTitle) panelTitle.focus({ preventScroll: true });
+      });
+    }
+
+    if (keyChangeForm) {
+      keyChangeForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (authState !== "authenticated") return;
+        const current = (currentKeyInput && currentKeyInput.value.trim()) || "";
+        const next = (newKeyInput && newKeyInput.value.trim()) || "";
+        const confirm = (confirmKeyInput && confirmKeyInput.value.trim()) || "";
+        if (!current) return setKeyChangeMsg("Type your current desk key.", "error");
+        if (next.length < 8 || next.length > 128) {
+          return setKeyChangeMsg("The new desk key must be 8 to 128 characters.", "error");
+        }
+        if (next === current) {
+          return setKeyChangeMsg("The new desk key must be different from the current one.", "error");
+        }
+        if (next !== confirm) return setKeyChangeMsg("The two new keys are not the same.", "error");
+        if (!live) return setKeyChangeMsg("Changing the desk key needs the live Google Sheet.", "error");
+        if (keyChangeSubmit) keyChangeSubmit.disabled = true;
+        setKeyChangeMsg("Saving the new desk key…");
+        try {
+          const data = await adminPost({ action: "changeKey", current, next });
+          if (!data || data.ok === false) {
+            if (data && data.code === "unknown_action") {
+              throw new Error("The server does not have this feature yet. Paste the latest Code.gs in Apps Script and deploy a new version.");
+            }
+            throw new Error((data && data.error) || "Could not change the desk key.");
+          }
+          if (data.token && Auth) Auth.setToken(data.token);
+          keyChangeForm.reset();
+          setKeyChangeMsg("The desk key is changed. Use the new key next time you sign in.", "ok");
+          if (authState === "authenticated") loadOps();
+        } catch (error) {
+          if (error.code === "unauthorized") return;
+          setKeyChangeMsg(error.message || "Could not change the desk key.", "error");
+        } finally {
+          if (keyChangeSubmit) keyChangeSubmit.disabled = false;
+        }
       });
     }
 

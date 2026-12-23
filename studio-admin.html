@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="assets/css/site.css?v=58c536b08d">
-  <link rel="stylesheet" href="assets/css/booking.css?v=f15923d53c">
+  <link rel="stylesheet" href="assets/css/booking.css?v=7124cfccb7">
 </head>
 <body class="admin-body" id="top">
 
@@ -125,6 +125,35 @@
         <div id="adminOpsList"></div>
       </section>
 
+      <section class="admin-security" id="adminSecurity" aria-labelledby="adminSecurityTitle">
+        <div class="admin__head" style="margin-top:2rem">
+          <div>
+            <p class="label label--muted">Security</p>
+            <h2 class="admin__title" id="adminSecurityTitle">Change the desk key.</h2>
+          </div>
+          <div class="admin__head-note">
+            <p class="admin__source">Set your own password. Use 8 to 128 characters. Letters, numbers, spaces and symbols are all fine. Other open desks must sign in again.</p>
+          </div>
+        </div>
+        <form class="admin-key admin-keychange" id="adminKeyChangeForm" aria-label="Change the desk key" autocomplete="off">
+          <div class="admin-keychange__field">
+            <label class="label" for="adminCurrentKey">current desk key</label>
+            <input id="adminCurrentKey" type="password" name="current" autocomplete="current-password" placeholder="type the current key" required>
+          </div>
+          <div class="admin-keychange__field">
+            <label class="label" for="adminNewKey">new desk key</label>
+            <input id="adminNewKey" type="password" name="next" autocomplete="new-password" minlength="8" maxlength="128" placeholder="8 characters or more" aria-describedby="adminKeyChangeHint" required>
+          </div>
+          <div class="admin-keychange__field">
+            <label class="label" for="adminConfirmKey">repeat the new key</label>
+            <input id="adminConfirmKey" type="password" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" placeholder="type it again" required>
+          </div>
+          <button class="text-link" type="submit" id="adminKeyChangeSubmit">save the new key <span class="arrow">&rarr;</span></button>
+        </form>
+        <p class="admin-source" id="adminKeyChangeHint">The key is not saved in the website or the browser. If you forget it, read ADMIN_KEY in Apps Script &rarr; Project Settings &rarr; Script properties, or run generateAdminKey.</p>
+        <p class="admin-status" id="adminKeyChangeMsg" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="admin-featured" aria-labelledby="adminFeaturedTitle">
         <div class="admin__head" style="margin-top:2rem">
           <div>
@@ -172,6 +201,6 @@
   <script src="assets/js/config.js?v=ecb52358b1"></script>
   <script src="assets/js/auth.js?v=f9332fbdfe"></script>
   <script src="assets/js/site.js?v=305a97074b"></script>
-  <script src="assets/js/booking.js?v=4a03fd7a16"></script>
+  <script src="assets/js/booking.js?v=9a1aee00f9"></script>
 </body>
 </html>
