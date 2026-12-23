@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="assets/css/site.css?v=58c536b08d">
-  <link rel="stylesheet" href="assets/css/booking.css?v=7124cfccb7">
+  <link rel="stylesheet" href="assets/css/booking.css?v=7b022893c4">
 </head>
 <body class="admin-body" id="top">
 
@@ -38,22 +38,15 @@
 
     <!-- Locked by default: no dashboard data is in the page or requested
          until the server accepts the desk key and returns a session token. -->
-    <section class="admin-lock" id="adminLock" tabindex="-1" aria-labelledby="adminLockTitle">
-      <div class="admin__head">
-        <div>
-          <p class="label label--muted">Mori Studio / internal</p>
-          <h1 class="admin__title" id="adminLockTitle">The booking desk.</h1>
-        </div>
-        <div class="admin__head-note">
-          <p class="admin__source">Private. Enter the desk key to open the desk.</p>
-        </div>
-      </div>
-      <form class="admin-key" id="adminKeyForm" aria-label="Open the booking desk" autocomplete="off">
-        <label class="label" for="adminKeyInput">desk key</label>
-        <input id="adminKeyInput" type="password" name="key" autocomplete="current-password" placeholder="type the desk key" required>
-        <button class="text-link" type="submit" id="adminKeySubmit">open the desk <span class="arrow">&rarr;</span></button>
+    <section class="lock-card" id="adminLock" tabindex="-1" aria-labelledby="adminLockTitle">
+      <p class="label" id="adminLockTitle">This desk is locked</p>
+      <p class="lock-card__copy">Type your desk key to open the booking desk.</p>
+      <form class="lock-card__form" id="adminKeyForm" aria-label="Open the booking desk" autocomplete="off">
+        <label class="visually-hidden" for="adminKeyInput">Desk key</label>
+        <input id="adminKeyInput" type="password" name="key" autocomplete="current-password" placeholder="desk key" required>
+        <button class="lock-card__btn" type="submit" id="adminKeySubmit">open</button>
       </form>
-      <p class="admin-status" id="adminLockMsg" role="status" aria-live="polite"></p>
+      <p class="lock-card__msg" id="adminLockMsg" role="status" aria-live="polite"></p>
     </section>
 
     <div id="adminPanel" hidden>

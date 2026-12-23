@@ -620,6 +620,101 @@
   color: var(--ink);
 }
 
+/* ---------- lock card (shared by every locked page) ---------- */
+
+.lock-card {
+  width: 100%;
+  max-width: 420px;
+  margin: clamp(40px, 10vh, 110px) auto;
+  padding: 26px;
+  border: 1px solid var(--ink);
+  background: var(--paper-bright);
+  color: var(--ink);
+}
+
+.lock-card--overlay {
+  position: fixed;
+  z-index: 9100;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px));
+}
+
+.lock-card__copy {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.lock-card__form {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.lock-card__form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 0;
+  color: var(--ink);
+}
+
+.lock-card__form input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.lock-card__form input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.lock-card__form input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.lock-card__btn {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 9px 16px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.lock-card__btn:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.lock-card__btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.lock-card__btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.lock-card__msg {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #7a2f1a;
+  min-height: 1em;
+}
+
 /* ---------- desk key ---------- */
 
 .admin__head-links {
@@ -1266,19 +1361,6 @@
 }
 
 /* ---------- locked desk ---------- */
-
-.admin-lock {
-  max-width: 760px;
-}
-
-.admin-lock[hidden],
-#adminPanel[hidden] {
-  display: none;
-}
-
-.admin-lock .admin-key {
-  margin-top: 24px;
-}
 
 .admin-status[data-tone="error"] {
   color: #7a2f1a;

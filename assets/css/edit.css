@@ -98,63 +98,6 @@
   color: rgba(236, 232, 228, 0.7);
 }
 
-.edit-lock {
-  position: fixed;
-  z-index: 9100;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(360px, calc(100vw - 32px));
-  padding: 26px;
-  background: #ece8e4;
-  color: #0a0a0a;
-  border: 1px solid #0a0a0a;
-}
-
-.edit-lock__copy {
-  margin: 10px 0 18px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.edit-lock__form {
-  display: flex;
-  gap: 8px;
-}
-
-.edit-lock__form input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  border-bottom: 1px solid #0a0a0a;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  padding: 8px 0;
-}
-
-.edit-lock__form input:focus {
-  outline: 2px solid #0a0a0a;
-  outline-offset: 3px;
-}
-
-.edit-lock .edit-btn {
-  border-color: #0a0a0a;
-  color: #0a0a0a;
-}
-
-.edit-lock .edit-btn:hover {
-  background: #0a0a0a;
-  color: #ece8e4;
-}
-
-.edit-lock__msg {
-  margin-top: 12px;
-  font-size: 12px;
-  color: #8a3b1f;
-  min-height: 1em;
-}
-
 body.edit-is-open {
   padding-bottom: 110px;
 }

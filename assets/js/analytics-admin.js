@@ -46,6 +46,9 @@
   const keyForm = document.getElementById("anKeyForm");
   const keyInput = document.getElementById("anKeyInput");
   const lockButton = document.getElementById("anLock");
+  const lockScreen = document.getElementById("anLockScreen");
+  const panel = document.getElementById("anPanel");
+  const lockMsg = document.getElementById("anLockMsg");
   const refreshButton = document.getElementById("anRefresh");
   const statsBox = document.getElementById("anStats");
   const chartBox = document.getElementById("anChart");
@@ -450,30 +453,36 @@
      Load
      ------------------------------------------------------- */
 
-  const askForKey = (message) => {
+  const askForKey = (message, focus = true) => {
     if (!keyForm) {
       setSource("The desk key is missing. Reload the page and add it.", "error");
       return;
     }
-    keyForm.hidden = false;
+    if (lockScreen) lockScreen.hidden = false;
+    if (panel) panel.hidden = true;
     if (lockButton) lockButton.hidden = true;
-    setSource(message || "Enter the desk key to open the analytics.", message ? "error" : "preview");
-    if (keyInput) keyInput.focus();
+    if (keyInput) keyInput.value = "";
+    if (lockMsg) lockMsg.textContent = message || "";
+    if (focus && keyInput) keyInput.focus();
   };
 
   const hideKeyForm = () => {
-    if (keyForm) keyForm.hidden = true;
+    if (lockScreen) lockScreen.hidden = true;
+    if (panel) panel.hidden = false;
+    if (lockMsg) lockMsg.textContent = "";
     if (keyInput) keyInput.value = "";
     if (lockButton) lockButton.hidden = false;
   };
 
   const load = async () => {
     if (!live) {
+      hideKeyForm();
+      if (lockButton) lockButton.hidden = true;
       setSource("Preview mode: add the Apps Script endpoint in assets/js/config.js to read live events.", "preview");
       return;
     }
     if (!Auth || !Auth.token()) {
-      askForKey();
+      askForKey("", false);
       return;
     }
     if (view.busy) return;
@@ -495,7 +504,12 @@
       setSource(`Live from the Events tab. ${data.range.from} to ${data.range.to}.`);
       setStatus("");
     } catch (error) {
-      setSource(error.message || "Could not read the events.", "error");
+      const text = error.message || "Could not read the events.";
+      if (panel && panel.hidden) {
+        if (lockMsg) lockMsg.textContent = text;
+      } else {
+        setSource(text, "error");
+      }
       setStatus("");
     } finally {
       view.busy = false;
@@ -515,6 +529,8 @@
       }
       if (keyInput) keyInput.value = "";
       hideKeyForm();
+      const panelTitle = document.getElementById("anPanelTitle");
+      if (panel && !panel.hidden && panelTitle) panelTitle.focus({ preventScroll: true });
       load();
     });
   }
@@ -522,7 +538,7 @@
   if (lockButton) {
     lockButton.addEventListener("click", async () => {
       if (Auth) await Auth.logout();
-      relock("Locked. Enter the key to open it again.");
+      relock("The desk is locked. Enter the key to open it again.");
     });
   }
 

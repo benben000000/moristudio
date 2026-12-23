@@ -15,9 +15,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="assets/css/site.css?v=58c536b08d">
-  <link rel="stylesheet" href="assets/css/booking.css?v=7124cfccb7">
+  <link rel="stylesheet" href="assets/css/booking.css?v=7b022893c4">
   <link rel="stylesheet" href="assets/css/featured.css?v=05e394e5fc">
-  <link rel="stylesheet" href="assets/css/featured-admin.css?v=7d9f7da51a">
+  <link rel="stylesheet" href="assets/css/featured-admin.css?v=7feec1fb13">
 </head>
 <body class="admin-body" id="top">
 
@@ -39,14 +39,14 @@
 
   <main class="fp-admin" id="fpAdmin">
 
-    <div class="fp-lock" id="fpLock">
-      <p class="label">This board is locked</p>
-      <p class="fp-lock__copy">Type your desk key to build the featured post.</p>
-      <form class="fp-lock__form" id="fpKeyForm">
+    <div class="lock-card" id="fpLock">
+      <p class="label" id="fpLockTitle">This board is locked</p>
+      <p class="lock-card__copy">Type your desk key to build the featured post.</p>
+      <form class="lock-card__form" id="fpKeyForm" aria-label="Open the featured post board">
         <input id="fpKeyInput" type="password" autocomplete="current-password" placeholder="desk key" aria-label="Desk key">
-        <button type="submit" class="fp-btn fp-btn--main">open</button>
+        <button type="submit" class="lock-card__btn">open</button>
       </form>
-      <p class="fp-lock__msg" id="fpLockMsg"></p>
+      <p class="lock-card__msg" id="fpLockMsg" role="status" aria-live="polite"></p>
     </div>
 
     <div class="fp-admin__body" id="fpBody" hidden>

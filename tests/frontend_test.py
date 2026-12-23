@@ -146,6 +146,14 @@ class MockDesk:
                                               "ok": True, "code": "ok", "ref": "MS-ROW001"}],
                        "alerts": []})
                 return
+            if action == "analytics":
+                reply({"ok": True, "range": {"from": "2026-11-19", "to": "2026-12-18", "days": 30},
+                       "totals": {"visitors": 0, "sessions": 0, "views": 0, "events": 0,
+                                  "booked": 0, "returning": 0, "conversion": 0},
+                       "bookings": {"total": 0, "pending": 0, "confirmed": 0, "cancelled": 0},
+                       "daily": [], "funnel": [], "sources": [], "campaigns": [], "pages": [],
+                       "devices": [], "hours": [], "abandons": [], "abandonCount": 0})
+                return
             reply({"ok": True})
             return
 
@@ -438,6 +446,113 @@ def main() -> int:
             check(page.locator("#adminPanel").is_hidden(), "server rejection locks the desk again")
             check("session ended" in page.locator("#adminLockMsg").inner_text().lower(), "expired session message is shown")
             check(not errors, f"no page errors on the admin desk ({errors[:1]})")
+            context.close()
+
+            # 9. Every locked page uses the same lock card -----------------------
+            print("\nShared lock card")
+
+            def assert_lock_card(page, card_sel, input_sel, hidden_sel=None):
+                card = page.locator(card_sel)
+                check(card.is_visible(), f"{card_sel} lock card is visible")
+                check("lock-card" in (card.get_attribute("class") or ""),
+                      f"{card_sel} uses the shared lock-card class")
+                check(page.locator(f"{card_sel} .lock-card__copy").is_visible(),
+                      f"{card_sel} shows the copy line")
+                check(page.locator(input_sel).is_visible(), f"{card_sel} shows the desk key field")
+                btn = page.locator(f"{card_sel} .lock-card__btn")
+                check(btn.count() == 1 and btn.inner_text().strip().lower() == "open",
+                      f"{card_sel} shows the black open button")
+                if hidden_sel:
+                    check(page.locator(hidden_sel).is_hidden(),
+                          f"{card_sel} hides private content before sign-in")
+
+            style_probe = """(sel) => {
+                const el = document.querySelector(sel);
+                const c = getComputedStyle(el);
+                const i = getComputedStyle(el.querySelector('input'));
+                const b = getComputedStyle(el.querySelector('.lock-card__btn'));
+                return [c.maxWidth, c.paddingTop, c.borderTopWidth, c.borderTopColor,
+                        c.backgroundColor, i.fontSize, i.borderBottomWidth,
+                        b.backgroundColor, b.color].join('|');
+            }"""
+
+            shared_desk = MockDesk()
+
+            # Featured post is the reference design.
+            context = new_context(browser, shared_desk)
+            page = context.new_page()
+            page.goto(f"{base}/featured.html", wait_until="load")
+            page.wait_for_timeout(300)
+            assert_lock_card(page, "#fpLock", "#fpKeyInput", "#fpBody")
+            baseline = page.evaluate(style_probe, "#fpLock")
+            page.fill("#fpKeyInput", "wrong-key")
+            page.click("#fpLock .lock-card__btn")
+            page.wait_for_timeout(400)
+            check(page.locator("#fpLock").is_visible(), "featured stays locked after a wrong key")
+            check("Not allowed" in page.locator("#fpLockMsg").inner_text(),
+                  "featured wrong key gets a generic error")
+            context.close()
+
+            # Booking desk.
+            context = new_context(browser, shared_desk)
+            page = context.new_page()
+            page.goto(f"{base}/studio-admin.html", wait_until="load")
+            page.wait_for_timeout(300)
+            assert_lock_card(page, "#adminLock", "#adminKeyInput", "#adminPanel")
+            check(page.evaluate(style_probe, "#adminLock") == baseline,
+                  "booking desk lock has the same style as the featured lock")
+            context.close()
+
+            # Analytics.
+            context = new_context(browser, shared_desk)
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            page.goto(f"{base}/analytics.html", wait_until="load")
+            page.wait_for_timeout(400)
+            assert_lock_card(page, "#anLockScreen", "#anKeyInput", "#anPanel")
+            check(page.evaluate(style_probe, "#anLockScreen") == baseline,
+                  "analytics lock has the same style as the featured lock")
+            page.fill("#anKeyInput", "wrong-key")
+            page.click("#anLockScreen .lock-card__btn")
+            page.wait_for_timeout(400)
+            check(page.locator("#anLockScreen").is_visible() and page.locator("#anPanel").is_hidden(),
+                  "analytics stays locked after a wrong key")
+            check("Not allowed" in page.locator("#anLockMsg").inner_text(),
+                  "analytics wrong key gets a generic error")
+            page.fill("#anKeyInput", TEST_KEY)
+            page.click("#anLockScreen .lock-card__btn")
+            page.wait_for_selector("#anPanel:not([hidden])", timeout=5000)
+            page.wait_for_timeout(400)
+            check(page.locator("#anLockScreen").is_hidden(), "analytics lock card hides after sign-in")
+            check(page.locator("#anStats .admin-stat").count() >= 1, "analytics dashboard renders after sign-in")
+            page.click("#anLock")
+            page.wait_for_timeout(400)
+            check(page.locator("#anLockScreen").is_visible() and page.locator("#anPanel").is_hidden(),
+                  "analytics lock button shows the lock card again")
+            check(not errors, f"no page errors on analytics ({errors[:1]})")
+            context.close()
+
+            # Site editor on the home page.
+            context = new_context(browser, shared_desk)
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            page.goto(f"{base}/index.html?edit=1", wait_until="load")
+            page.wait_for_selector(".lock-card--overlay:not([hidden])", timeout=5000)
+            page.wait_for_timeout(300)
+            assert_lock_card(page, ".lock-card--overlay", "#editKeyInput")
+            check(page.evaluate(style_probe, ".lock-card--overlay") == baseline,
+                  "site editor lock has the same style as the featured lock")
+            check(page.evaluate("() => getComputedStyle(document.querySelector('.lock-card--overlay')).position") == "fixed",
+                  "site editor lock floats over the page")
+            page.fill("#editKeyInput", "wrong-key")
+            page.click(".lock-card--overlay .lock-card__btn")
+            page.wait_for_timeout(400)
+            check(page.locator(".lock-card--overlay").is_visible(), "site editor stays locked after a wrong key")
+            check("Not allowed" in page.locator("#editLockMsg").inner_text(),
+                  "site editor wrong key gets a generic error")
+            check(not errors, f"no page errors on the site editor lock ({errors[:1]})")
             context.close()
 
             browser.close()

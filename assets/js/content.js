@@ -339,16 +339,16 @@
       `<p class="edit-bar__status" id="editStatus" role="status" aria-live="polite"></p>`;
 
     const lock = document.createElement("div");
-    lock.className = "edit-lock";
+    lock.className = "lock-card lock-card--overlay";
     lock.hidden = true;
     lock.innerHTML =
       `<p class="label">This page is locked</p>` +
-      `<p class="edit-lock__copy">Type your desk key to edit the site.</p>` +
-      `<form class="edit-lock__form" id="editKeyForm">` +
+      `<p class="lock-card__copy">Type your desk key to edit the site.</p>` +
+      `<form class="lock-card__form" id="editKeyForm" aria-label="Open the site editor">` +
       `<input id="editKeyInput" type="password" autocomplete="current-password" placeholder="desk key" aria-label="Desk key">` +
-      `<button type="submit" class="edit-btn">open</button>` +
+      `<button type="submit" class="lock-card__btn">open</button>` +
       `</form>` +
-      `<p class="edit-lock__msg" id="editLockMsg"></p>`;
+      `<p class="lock-card__msg" id="editLockMsg" role="status" aria-live="polite"></p>`;
 
     const fileInput = document.createElement("input");
     fileInput.type = "file";
