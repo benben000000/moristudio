@@ -322,18 +322,18 @@ def main() -> int:
             check(page.evaluate("() => document.getElementById('lightbox').open"), "Enter opens the lightbox")
             context.close()
 
-            # 7. Reduced motion -----------------------------------------------------
-            print("\nReduced motion")
+            # 7. Reduced motion setting ---------------------------------------------
+            print("\nReduced motion setting")
             context = new_context(browser, None, reduced_motion="reduce")
             page = context.new_page()
             page.goto(f"{base}/index.html", wait_until="load")
-            page.wait_for_timeout(400)
-            opacity = page.evaluate("() => getComputedStyle(document.querySelector('.reveal')).opacity")
-            check(opacity == "1", f"reveal content is visible at once ({opacity})")
+            page.wait_for_timeout(600)
             bird = page.evaluate("() => getComputedStyle(document.getElementById('bird')).display")
-            check(bird == "none", f"bird is hidden with reduced motion ({bird})")
+            check(bird == "block", f"bird stays visible with reduced motion ({bird})")
             scroll = page.evaluate("() => getComputedStyle(document.documentElement).scrollBehavior")
-            check(scroll == "auto", f"scroll behavior is auto ({scroll})")
+            check(scroll == "smooth", f"scroll behavior stays smooth ({scroll})")
+            duration = page.evaluate("() => getComputedStyle(document.querySelector('.reveal')).transitionDuration")
+            check(duration != "1e-05s" and duration != "0s", f"reveal keeps its transition ({duration})")
             context.close()
 
             # 8. Admin gate ---------------------------------------------------------

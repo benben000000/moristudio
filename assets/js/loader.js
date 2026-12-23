@@ -9,9 +9,6 @@
 (() => {
   "use strict";
 
-  const reduceMotion =
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduceMotion) return;
   if (!document.body) return;
 
   const SPRITE_URL = "assets/bird/bird-sprite.webp";

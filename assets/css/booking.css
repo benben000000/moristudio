@@ -1160,29 +1160,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero__title .title-line,
-  .hero__meta,
-  .hero__statement,
-  .hero__scroll,
-  .hero__print--a,
-  .hero__print--b,
-  .hero__print--c,
-  .hero__aside,
-  .booking__confirm,
-  .admin-row {
-    animation: none;
-  }
-
-  .print__frame img.is-printing {
-    opacity: 1;
-  }
-
-  .print__frame::after {
-    transform: scaleX(1);
-  }
-}
-
 /* ---------- booking form: notice, errors, spam trap ---------- */
 
 .booking__trap {

@@ -148,8 +148,3 @@ html.loader-is-on body {
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .loader {
-    display: none;
-  }
-}

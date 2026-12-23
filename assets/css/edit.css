@@ -220,8 +220,4 @@ body.edit-is-busy .edit-photo {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .edit-bar__dot {
-    animation: none;
-  }
-}
+

@@ -9,7 +9,6 @@
 
   const $ = (selector, context = document) => context.querySelector(selector);
   const $$ = (selector, context = document) => Array.from(context.querySelectorAll(selector));
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const lerp = (from, to, amount) => from + (to - from) * amount;
   const smooth = (value) => {
@@ -128,7 +127,7 @@
   const revealElements = $$(".reveal");
 
   if (revealElements.length) {
-    if (!reduceMotion && "IntersectionObserver" in window) {
+    if ("IntersectionObserver" in window) {
       const revealObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -614,7 +613,7 @@
       const outOfView = rect.top > window.innerHeight * 0.55 || rect.bottom < 120;
       if (outOfView) {
         bookingPanel.scrollIntoView({
-          behavior: reduceMotion ? "auto" : "smooth",
+          behavior: "smooth",
           block: "center"
         });
       }

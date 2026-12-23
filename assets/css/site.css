@@ -1514,37 +1514,6 @@ body.lightbox-is-open .bird {
   transition-delay: 0.24s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  .bird {
-    display: none !important;
-  }
-
-  .archive-more {
-    display: none;
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
-  }
-
-  .bird {
-    opacity: 1;
-  }
-}
-
 /* =========================================================
    ARCHIVE
    ========================================================= */
@@ -2641,12 +2610,6 @@ body.lightbox-is-open .bird {
 
   .intent-bar__actions {
     justify-content: space-between;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intent-bar {
-    animation: none;
   }
 }
 
